@@ -199,6 +199,20 @@ document.addEventListener(
   true,
 );
 
+// Support Slate.js / Discord Web editors that sometimes dispatch keyup without standard InputEvent.data
+document.addEventListener(
+  'keyup',
+  (e) => {
+    if (!isEligibleEditable(e.target)) return;
+    const root = getEditableRoot(e.target);
+    activeElement = root;
+    if (e.key === ' ' || e.key === 'Enter' || /^[.,!?;:]$/.test(e.key)) {
+      scheduleCheck(root, 650);
+    }
+  },
+  true,
+);
+
 // Open click-to-fix popover when clicking ANYWHERE on an underlined word (not just the bottom 4px line)
 document.addEventListener(
   'click',

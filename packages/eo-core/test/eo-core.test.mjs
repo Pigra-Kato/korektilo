@@ -130,4 +130,9 @@ test('accepts modern ReVo words like apo and catches infinitive transitive accus
   const acc = gmail.diagnostics.find((d) => d.matchedText === 'viaj mesaĝoj');
   assert.ok(acc, `Expected viaj mesaĝoj to be flagged in ${JSON.stringify(gmail.diagnostics)}`);
   assert.equal(acc.replacements[0], 'viajn mesaĝojn');
+
+  const uzas = await checkText('Mi testas. Ĉu bone funkcias? Mi uzas la akuzativo.', { mode: 'auto', languageToolUrl: null });
+  assert.equal(uzas.diagnostics.length, 1);
+  assert.equal(uzas.diagnostics[0].matchedText, 'akuzativo');
+  assert.equal(uzas.diagnostics[0].replacements[0], 'akuzativon');
 });

@@ -130,6 +130,21 @@ export async function checkWithLanguageTool(
       if (category === 'style' && !includeStyle) continue;
 
       const matchedText = text.slice(m.offset, m.offset + m.length);
+
+      // Filter out nonsensical LT rules that suggest turning a transitive verb into -iĝ-
+      // (e.g. "Mi uzas la akuzativo" -> "uziĝas") when a nominative noun phrase follows;
+      // Korektilo's Stage 2 clause parser fixes the actual missing -n on the noun ("akuzativon").
+      const lowerMsg = (m.message || '').toLowerCase();
+      if (
+        (ruleId.includes('VTR_SEN_AKUZ') ||
+          ruleId.includes('AKUZ') ||
+          lowerMsg.includes('kun akuzativo') ||
+          lowerMsg.includes('postulas akuzativon')) &&
+        /(?:as|is|os|us|i)$/i.test(matchedText)
+      ) {
+        continue;
+      }
+
       if (category === 'spelling') {
         const lowerMatch = matchedText.toLowerCase();
         if (userDictionary?.has(lowerMatch)) continue;
