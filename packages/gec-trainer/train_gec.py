@@ -75,6 +75,7 @@ def main():
         predict_with_generate=False,
         bf16=False,
         fp16=False,
+        report_to="none",
     )
 
     trainer = Seq2SeqTrainer(
