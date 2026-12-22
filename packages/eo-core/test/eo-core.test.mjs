@@ -255,6 +255,7 @@ test('Suite A (Known Errors): catches new Batch 1-3 & original rules accurately'
     ['Ĉu vi venos morgaŭ.', '?'],
     ['Mi shatas manghi.', 'ŝatas'],
     ['La parkumo estas plena.', 'parkejo'],
+    ['Mi ĉeestis al grava kunveno hieraŭ.', 'ĉeestis gravan kunvenon'],
   ];
 
   for (const [sent, expectedFix] of errorCases) {

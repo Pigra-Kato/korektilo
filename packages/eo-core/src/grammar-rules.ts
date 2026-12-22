@@ -1042,7 +1042,7 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         }
       }
 
-      // 2n. Transitive "ĉeesti" takes accusative, not "al" ("ĉeestis al kunveno" -> "ĉeestis kunvenon")
+      // 2n. Transitive "ĉeesti" takes accusative, not "al" ("ĉeestis al grava kunveno" -> "ĉeestis gravan kunvenon")
       if (
         /^ĉeest(?:as|is|os|us|i|u)$/.test(cur.lower) &&
         next &&
@@ -1050,10 +1050,23 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         isSimpleGap(segmentText, cur, next) &&
         !params.ignoredRules.has('EO_CXEESTI_AL')
       ) {
-        if (next2 && isSimpleGap(segmentText, next, next2) && isNoun(next2.lower) && !next2.lower.endsWith('n')) {
+        let j = i + 2;
+        const npTokens: Token[] = [];
+        if (j < tokens.length && tokens[j].lower === 'la' && isSimpleGap(segmentText, tokens[j - 1], tokens[j])) {
+          npTokens.push(tokens[j++]);
+        }
+        while (j < tokens.length && isAdjective(tokens[j].lower) && isSimpleGap(segmentText, tokens[j - 1], tokens[j])) {
+          npTokens.push(tokens[j++]);
+        }
+        if (j < tokens.length && isNoun(tokens[j].lower) && isSimpleGap(segmentText, tokens[j - 1], tokens[j])) {
+          npTokens.push(tokens[j++]);
+          const lastTok = npTokens[npTokens.length - 1];
           const spanOffset = cur.offset;
-          const spanLen = next2.offset + next2.length - cur.offset;
-          const fix = `${cur.text} ${next2.text}n`;
+          const spanLen = lastTok.offset + lastTok.length - cur.offset;
+          const accNp = npTokens
+            .map((t) => (t.lower === 'la' || t.lower.endsWith('n') ? t.text : t.text + 'n'))
+            .join(' ');
+          const fix = `${cur.text} ${accNp}`;
           diagnostics.push({
             ruleId: 'EO_CXEESTI_AL',
             category: 'grammar',

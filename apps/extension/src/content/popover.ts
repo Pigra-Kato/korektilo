@@ -133,7 +133,8 @@ export class FixPopover {
 
     const bRect = this.bubble.getBoundingClientRect();
     const margin = 8;
-    const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - bRect.width - margin));
+    const centeredLeft = anchor.left + anchor.width / 2 - bRect.width / 2;
+    const left = Math.max(margin, Math.min(centeredLeft, window.innerWidth - bRect.width - margin));
     let top = anchor.top - bRect.height - 7;
     if (top < margin) {
       top = Math.min(window.innerHeight - bRect.height - margin, anchor.top + anchor.height + 6);
