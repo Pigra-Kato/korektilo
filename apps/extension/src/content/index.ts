@@ -165,7 +165,17 @@ document.addEventListener(
     const root = getEditableRoot(e.target);
     activeElement = root;
     popover?.hide();
-    scheduleCheck(root, DEBOUNCE_MS);
+    const ie = e as InputEvent;
+    const data = ie.data ?? '';
+    if (
+      ie.inputType === 'insertFromPaste' ||
+      ie.inputType === 'insertLineBreak' ||
+      /[\s.,!?;:()\[\]"«»]/.test(data)
+    ) {
+      scheduleCheck(root, 40);
+    } else {
+      scheduleCheck(root, 950);
+    }
   },
   true,
 );

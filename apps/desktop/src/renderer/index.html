@@ -51,12 +51,12 @@
       align-items: center;
       gap: 9px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 999px;
       padding: 6px 15px 6px 8px;
       font-size: 14px;
       font-weight: 600;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08);
     }
     .toolbar {
       display: flex;
@@ -70,21 +70,44 @@
       gap: 6px;
       height: 36px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 999px;
-      padding: 0 13px;
+      padding: 0 14px;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 500;
       color: var(--text);
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08);
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .pill:hover { border-color: rgba(41, 135, 66, 0.35); }
-    .pill.active { background: var(--green); color: #ffffff; border-color: var(--green); }
+    .pill:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.11); }
+    .pill.active, .pill.mode-auto {
+      background: var(--green);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(41, 135, 66, 0.28);
+    }
+    .pill.mode-on {
+      background: #1e6091;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(30, 96, 145, 0.28);
+    }
+    .pill.mode-off {
+      background: #e5eae7;
+      color: #5d6a63;
+      box-shadow: 0 4px 12px rgba(12, 32, 20, 0.06);
+    }
+    .icon-pill {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      justify-content: center;
+      color: var(--muted);
+    }
+    .icon-pill:hover { color: var(--text); }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa6a0; }
-    .pill.lt-ok { color: var(--green); border-color: rgba(41, 135, 66, 0.25); cursor: default; }
+    .pill.lt-ok { color: var(--green); cursor: default; }
+    .pill.lt-ok:hover { transform: none; }
     .pill.lt-ok .status-dot { background: var(--green); }
     @keyframes steam-rise {
       0% { opacity: 0; transform: translateY(1px); }
@@ -96,13 +119,13 @@
     .steam-pair-2 { animation: steam-rise 6.0s linear -3.0s infinite; }
     .bmc-btn {
       display: inline-flex; align-items: center; gap: 8px; height: 36px;
-      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); border: none;
       border-radius: 999px; padding: 0 14px; font-family: inherit; font-size: 12.5px;
-      font-weight: 500; box-shadow: var(--shadow-sm); cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      font-weight: 500; box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08); cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
       white-space: nowrap;
     }
-    .bmc-btn:hover { transform: translateY(-1px); color: var(--green); border-color: rgba(41, 135, 66, 0.28); box-shadow: 0 8px 22px rgba(12, 32, 20, 0.11); }
+    .bmc-btn:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 22px rgba(12, 32, 20, 0.12); }
     .workspace {
       flex: 1;
       display: grid;
@@ -133,13 +156,14 @@
     }
     .word-counter { font-size: 12px; font-weight: 500; color: var(--muted); user-select: none; }
     .copy-icon-btn {
-      pointer-events: auto; width: 34px; height: 34px; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      pointer-events: auto; width: 36px; height: 36px; border-radius: 50%;
+      border: none; background: #ecefed; color: var(--muted);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 12px rgba(12, 32, 20, 0.09);
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
     }
-    .copy-icon-btn:hover { background: #eaf1ed; color: var(--text); border-color: rgba(41, 135, 66, 0.25); }
-    .copy-icon-btn.copied { background: rgba(41, 135, 66, 0.12); color: var(--green); border-color: rgba(41, 135, 66, 0.35); }
+    .copy-icon-btn:hover { background: #e2e8e4; color: var(--text); transform: translateY(-1px); }
+    .copy-icon-btn.copied { background: #e1f2e6; color: var(--green); }
     .panel-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .panel-title { font-size: 13.5px; font-weight: 600; }
     .panel-count { font-size: 12px; color: var(--muted); }
@@ -228,7 +252,12 @@
         <span class="status-dot"></span>
         <span id="status-label">Baza motoro</span>
       </div>
-      <button id="btn-settings" type="button" class="pill">Agordoj</button>
+      <button id="btn-settings" type="button" class="pill icon-pill" title="Agordoj" aria-label="Agordoj">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
       <button id="btn-coffee" type="button" class="bmc-btn">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
           <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>

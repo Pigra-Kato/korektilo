@@ -167,6 +167,22 @@ const WORD_CHOICE_HINTS: Record<string, { replacements: string[]; message: strin
     replacements: ['aparataro'],
     message: 'Neologismo: en Esperanto oni kutime preferas «aparataro».',
   },
+  bazika: {
+    replacements: ['baza'],
+    message: 'En Esperanto oni uzas «baza» (el la radiko baz-) anstataŭ «bazika».',
+  },
+  bazikaj: {
+    replacements: ['bazaj'],
+    message: 'En Esperanto oni uzas «bazaj» anstataŭ «bazikaj».',
+  },
+  bazikan: {
+    replacements: ['bazan'],
+    message: 'En Esperanto oni uzas «bazan» anstataŭ «bazikan».',
+  },
+  bazikajn: {
+    replacements: ['bazajn'],
+    message: 'En Esperanto oni uzas «bazajn» anstataŭ «bazikajn».',
+  },
 };
 
 const SKIP_SPAN_RE = /(?:https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|@\w+|#\w+)/gi;

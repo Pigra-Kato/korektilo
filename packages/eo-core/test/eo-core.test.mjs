@@ -110,3 +110,14 @@ test('catches missing breve (au/eu), da vs de, reflexive subject, and honors rul
   });
   assert.ok(filtered.diagnostics.every((d) => d.category !== 'grammar'), 'ignoreGrammar should filter grammar rules');
 });
+
+test('Stage 2 clause parser catches missing verb, PP-separated accusative, OSV accusative, and Saluton', async () => {
+  const text = 'Ĉu ĉi tio funkcias? Jes, ŝajn ĝi funkcia. Saluto al vi. Mi eniras la ĉambro. Mi donos al vi libro. Bazikaj eraroj vi ne trovas.';
+  const res = await checkText(text, { mode: 'auto', languageToolUrl: null });
+  const matches = res.diagnostics.map((d) => `${d.matchedText}->${d.replacements[0] ?? ''}`);
+  assert.ok(matches.some((m) => m.startsWith('funkcia->funkcias')), `Expected funkcia->funkcias in ${JSON.stringify(matches)}`);
+  assert.ok(matches.some((m) => m.startsWith('Saluto->Saluton')), `Expected Saluto->Saluton in ${JSON.stringify(matches)}`);
+  assert.ok(matches.some((m) => m.startsWith('ĉambro->ĉambron') || m.startsWith('la ĉambro->la ĉambron')), `Expected ĉambro->ĉambron in ${JSON.stringify(matches)}`);
+  assert.ok(matches.some((m) => m.startsWith('libro->libron')), `Expected libro->libron in ${JSON.stringify(matches)}`);
+  assert.ok(matches.some((m) => m.startsWith('Bazikaj eraroj->Bazikajn erarojn')), `Expected Bazikaj eraroj->Bazikajn erarojn in ${JSON.stringify(matches)}`);
+});

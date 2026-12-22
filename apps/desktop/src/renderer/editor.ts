@@ -115,7 +115,10 @@ function renderSettings(): void {
       : settings.mode === 'on'
         ? 'Reĝimo: Ĉiam'
         : 'Reĝimo: Malŝaltita';
-  btnMode.classList.toggle('active', settings.mode !== 'off');
+  btnMode.classList.remove('active', 'mode-auto', 'mode-on', 'mode-off');
+  btnMode.classList.add(
+    settings.mode === 'auto' ? 'mode-auto' : settings.mode === 'on' ? 'mode-on' : 'mode-off',
+  );
   btnX.classList.toggle('active', settings.xSystem);
   document.body.classList.toggle('high-contrast', Boolean(settings.highContrast));
 
@@ -254,9 +257,22 @@ function scheduleCheck(delay = 320): void {
   timer = setTimeout(() => void runCheck(), delay);
 }
 
-editor.addEventListener('input', () => {
+editor.addEventListener('input', (e) => {
   updateWordCounter();
-  scheduleCheck(320);
+  const ie = e as InputEvent;
+  const data = ie.data ?? '';
+  // Check immediately on finishing a word (space, punctuation, newline, or paste)
+  if (
+    ie.inputType === 'insertFromPaste' ||
+    ie.inputType === 'insertLineBreak' ||
+    /[\s.,!?;:()\[\]"«»]/.test(data) ||
+    editor.value.trim().length === 0
+  ) {
+    scheduleCheck(30);
+  } else {
+    // Calm fallback if the user stops typing mid-sentence without a trailing space
+    scheduleCheck(950);
+  }
 });
 
 btnMode.addEventListener('click', async () => {
@@ -287,7 +303,7 @@ btnCopy.addEventListener('click', async () => {
 });
 
 btnCoffee.addEventListener('click', () => {
-  void bridge.openExternal('https://pigrakato.com/#donate');
+  void bridge.openExternal('https://parolsintezilo.pigrakato.com/?donate=1');
 });
 
 // Agordoj modal handlers

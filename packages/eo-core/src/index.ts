@@ -2,6 +2,7 @@ import type { CheckOptions, CheckResult, Diagnostic, EngineSource } from './type
 import { detectEsperanto } from './lang-detect.js';
 import { xSystemToUnicode, unicodeToXSystem, mapSpanToOriginal } from './x-system.js';
 import { runLocalRules } from './grammar-rules.js';
+import { runClauseParser } from './clause-parser.js';
 import { checkWithLanguageTool, DEFAULT_LT_URL } from './lt-client.js';
 
 export * from './types.js';
@@ -9,6 +10,7 @@ export * from './x-system.js';
 export * from './lang-detect.js';
 export * from './dictionary.js';
 export * from './grammar-rules.js';
+export * from './clause-parser.js';
 export * from './lt-client.js';
 
 function deduplicateDiagnostics(items: Diagnostic[]): Diagnostic[] {
@@ -114,7 +116,7 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
       }
     }
 
-    // Always layer Korektilo's own Esperanto grammar & false-friend rules on top
+    // Always layer Korektilo's own Esperanto grammar, clause-parser & false-friend rules on top
     // (skipping local spelling if the full Hunspell engine already checked spelling)
     const localDiags = runLocalRules(unicodeSeg, 0, {
       includeStyle,
@@ -123,7 +125,8 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
       ignoredRules,
       skipSpelling: ltDiags !== null,
     });
-    segDiags = [...segDiags, ...localDiags];
+    const clauseDiags = runClauseParser(unicodeSeg, 0, rules, ignoredRules, userDict);
+    segDiags = [...segDiags, ...clauseDiags, ...localDiags];
 
     for (const d of segDiags) {
       if (conv && conv.hadXSystem) {
