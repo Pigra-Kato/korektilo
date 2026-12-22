@@ -116,19 +116,19 @@
     }
     .cat-z { animation: cat-z 2.6s ease-out infinite; }
 
-    .footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .coffee-link {
-      display: inline-flex; align-items: center; gap: 7px;
-      height: 36px; padding: 0 12px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; padding: 0 10px; border-radius: 999px;
       background: var(--surface); color: var(--muted); text-decoration: none;
-      font-size: 11.5px; font-weight: 500; white-space: nowrap;
+      font-size: 11px; font-weight: 500; white-space: nowrap;
       box-shadow: var(--shadow-sm);
       transition: transform 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
     .coffee-link:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.12); }
     .site-link {
-      display: inline-flex; align-items: center; gap: 5px;
-      height: 36px; padding: 0 11px 0 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 38px; padding: 0 10px; border-radius: 999px;
       background: var(--surface); color: var(--text); text-decoration: none;
       font-size: 11.5px; font-weight: 500; white-space: nowrap;
       box-shadow: var(--shadow-sm);
@@ -178,7 +178,7 @@
     </div>
 
     <div class="footer">
-      <a class="coffee-link" href="https://parolsintezilo.pigrakato.com/?donate=1" target="_blank" rel="noopener noreferrer">
+      <a class="coffee-link" href="https://pigrakato.com/donate/?lang=eo" target="_blank" rel="noopener noreferrer">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
           <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
           <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>

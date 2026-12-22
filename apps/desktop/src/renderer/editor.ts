@@ -6,6 +6,7 @@ interface DesktopSettings {
   autoStart: boolean;
   highContrast: boolean;
   enableNeuralGec: boolean;
+  manualCheckOnly: boolean;
   tutorialSeen: boolean;
   rules: RulePreferences;
   userDictionary: string[];
@@ -44,9 +45,11 @@ const btnX = document.getElementById('btn-x') as HTMLButtonElement;
 const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement;
 const btnTutorial = document.getElementById('btn-tutorial') as HTMLButtonElement;
 const btnCopy = document.getElementById('btn-copy') as HTMLButtonElement;
+const btnManualCheck = document.getElementById('btn-manual-check') as HTMLButtonElement;
 const copySvg = document.getElementById('copy-svg') as unknown as SVGElement;
 const checkSvg = document.getElementById('check-svg') as unknown as SVGElement;
 const btnCoffee = document.getElementById('btn-coffee') as HTMLButtonElement;
+const btnHome = document.getElementById('btn-home') as HTMLButtonElement;
 const statusPill = document.getElementById('status-pill') as HTMLDivElement;
 const statusLabel = document.getElementById('status-label') as HTMLSpanElement;
 
@@ -59,6 +62,7 @@ const btnTutorialDone = document.getElementById('btn-tutorial-done') as HTMLButt
 
 // Settings inputs
 const optAutoStart = document.getElementById('opt-autostart') as HTMLInputElement;
+const optManual = document.getElementById('opt-manual') as HTMLInputElement;
 const optContrast = document.getElementById('opt-contrast') as HTMLInputElement;
 const optNeural = document.getElementById('opt-neural') as HTMLInputElement;
 const optIgnUnknown = document.getElementById('opt-ign-unknown') as HTMLInputElement;
@@ -77,6 +81,7 @@ let settings: DesktopSettings = {
   autoStart: true,
   highContrast: false,
   enableNeuralGec: false,
+  manualCheckOnly: false,
   tutorialSeen: false,
   rules: {},
   userDictionary: [],
@@ -170,6 +175,8 @@ function renderSettings(): void {
   document.body.classList.toggle('high-contrast', Boolean(settings.highContrast));
 
   optAutoStart.checked = Boolean(settings.autoStart);
+  optManual.checked = Boolean(settings.manualCheckOnly);
+  btnManualCheck.classList.toggle('visible', Boolean(settings.manualCheckOnly));
   optContrast.checked = Boolean(settings.highContrast);
   optNeural.checked = Boolean(settings.enableNeuralGec);
   optIgnUnknown.checked = Boolean(settings.rules?.ignoreUnknownWithoutSuggestions);
@@ -321,22 +328,24 @@ editor.addEventListener('scroll', () => {
 
 editor.addEventListener('input', (e) => {
   updateWordCounter();
-  // Immediately keep backdrop text synced while typing (clear stale highlights until next check)
   backdrop.textContent = editor.value;
   backdrop.scrollTop = editor.scrollTop;
 
+  if (settings.manualCheckOnly) return;
+
   const ie = e as InputEvent;
   const data = ie.data ?? '';
-  if (
-    ie.inputType === 'insertFromPaste' ||
-    ie.inputType === 'insertLineBreak' ||
-    /[\s.,!?;:()\[\]"«»]/.test(data) ||
-    editor.value.trim().length === 0
-  ) {
-    scheduleCheck(30);
+  if (ie.inputType === 'insertFromPaste' || editor.value.trim().length === 0) {
+    scheduleCheck(150);
+  } else if (ie.inputType === 'insertLineBreak' || /[\s.,!?;:()\[\]"«»]/.test(data)) {
+    scheduleCheck(600);
   } else {
-    scheduleCheck(850);
+    scheduleCheck(1300);
   }
+});
+
+btnManualCheck.addEventListener('click', () => {
+  void runCheck();
 });
 
 btnMode.addEventListener('click', async () => {
@@ -367,7 +376,10 @@ btnCopy.addEventListener('click', async () => {
 });
 
 btnCoffee.addEventListener('click', () => {
-  void bridge.openExternal('https://parolsintezilo.pigrakato.com/?donate=1');
+  void bridge.openExternal('https://pigrakato.com/donate/?lang=eo');
+});
+btnHome.addEventListener('click', () => {
+  void bridge.openExternal('https://pigrakato.com');
 });
 
 // Agordoj modal
@@ -401,6 +413,10 @@ async function updateRule(patch: Partial<RulePreferences>): Promise<void> {
 
 optAutoStart.addEventListener('change', async () => {
   settings = await bridge.updateSettings({ autoStart: optAutoStart.checked });
+  renderSettings();
+});
+optManual.addEventListener('change', async () => {
+  settings = await bridge.updateSettings({ manualCheckOnly: optManual.checked });
   renderSettings();
 });
 optContrast.addEventListener('change', async () => {

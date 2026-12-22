@@ -83,6 +83,12 @@
     }
     .steam-pair-1 { animation: steam-rise 6.0s linear infinite; }
     .steam-pair-2 { animation: steam-rise 6.0s linear -3.0s infinite; }
+    @keyframes cat-z {
+      0% { opacity: 0; transform: translate(0, 2px); }
+      45% { opacity: 1; }
+      100% { opacity: 0; transform: translate(3px, -5px); }
+    }
+    .cat-z { animation: cat-z 2.6s ease-out infinite; }
     .bmc-btn {
       display: inline-flex; align-items: center; gap: 8px; height: 36px;
       background: var(--surface); color: var(--muted); border: none;
@@ -92,6 +98,26 @@
       white-space: nowrap;
     }
     .bmc-btn:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 22px rgba(12, 32, 20, 0.12); }
+    .cat-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 36px;
+      background: var(--surface); color: var(--text); border: none;
+      border-radius: 999px; padding: 0 13px 0 9px; font-family: inherit; font-size: 12.5px;
+      font-weight: 500; box-shadow: var(--shadow-sm); cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+    .cat-btn:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 22px rgba(12, 32, 20, 0.12); }
+    .bottom-actions { display: inline-flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .manual-check-btn {
+      display: none; align-items: center; justify-content: center; height: 36px;
+      padding: 0 16px; border: none; border-radius: 999px;
+      background: var(--green); color: #ffffff; font-family: inherit;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 5px 14px rgba(41, 135, 66, 0.28);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .manual-check-btn.visible { display: inline-flex; }
+    .manual-check-btn:hover { background: var(--green-hover); transform: translateY(-1px); }
 
     .workspace {
       flex: 1; display: grid;
@@ -271,6 +297,19 @@
         </svg>
         <span>Aĉetu por mi kafon</span>
       </button>
+      <button id="btn-home" type="button" class="cat-btn" title="pigrakato.com">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <g>
+            <ellipse cx="12" cy="15.5" rx="7.5" ry="4.5" fill="#298742"/>
+            <circle cx="8" cy="12.5" r="4" fill="#298742"/>
+            <polygon points="5,10 6.2,6.8 8.0,9.5" fill="#298742"/>
+            <polygon points="7.8,9.5 9.6,6.8 10.6,10" fill="#298742"/>
+            <path d="M18.5 16.5 C21 16.5 21 13.5 19 13" stroke="#298742" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <text class="cat-z" x="14.5" y="8" fill="#298742" font-size="6.5" font-weight="700" font-family="Inter,sans-serif">z</text>
+        </svg>
+        <span>pigrakato.com</span>
+      </button>
     </div>
   </header>
 
@@ -287,7 +326,9 @@
       </div>
       <div class="editor-bottom-bar">
         <span id="word-counter" class="word-counter">0 vortoj</span>
-        <button id="btn-copy" type="button" class="copy-icon-btn" title="Kopii tekston" aria-label="Kopii tekston">
+        <div class="bottom-actions">
+          <button id="btn-manual-check" type="button" class="manual-check-btn">Kontroli</button>
+          <button id="btn-copy" type="button" class="copy-icon-btn" title="Kopii tekston" aria-label="Kopii tekston">
           <svg id="copy-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -296,6 +337,7 @@
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </button>
+        </div>
       </div>
     </section>
 
@@ -330,6 +372,7 @@
         <div class="sec-title">Ĝeneralaj kaj Motoro</div>
         <div class="opt-list">
           <label class="opt-row"><input id="opt-autostart" type="checkbox" /> Lanĉi aŭtomate ĉe starto (en la sistempleto)</label>
+          <label class="opt-row"><input id="opt-manual" type="checkbox" /> Kontroli nur kiam mi klakas «Kontroli» (anstataŭ dum tajpado)</label>
           <label class="opt-row"><input id="opt-contrast" type="checkbox" /> Reliefigi korektojn (alirebleco por kolorblinduloj)</label>
           <label class="opt-row"><input id="opt-neural" type="checkbox" /> Neŭra frazanalizo (eksperimenta — pli malrapida sen GPU)</label>
         </div>

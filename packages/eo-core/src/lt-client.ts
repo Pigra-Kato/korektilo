@@ -144,10 +144,14 @@ export async function checkWithLanguageTool(
       // Enrich missing-accusative rules with a 1-click -n suggestion when none is supplied
       if (
         replacements.length === 0 &&
-        (ruleId.includes('NAK') || ruleId.includes('AKUZ')) &&
-        /(?:o|oj|a|aj)$/i.test(matchedText)
+        (ruleId.includes('NAK') || ruleId.includes('AKUZ'))
       ) {
-        replacements = [matchedText + 'n'];
+        if (/(?:o|oj|a|aj)$/i.test(matchedText)) {
+          replacements = [matchedText + 'n'];
+        } else if (/(?:as|is|os|us|i)$/i.test(matchedText)) {
+          // Skip redundant verb-only NAK_VTR_NAK highlight when our clause parser flags the actual noun with a 1-click -n fix
+          continue;
+        }
       }
 
       diagnostics.push({

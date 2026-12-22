@@ -26,6 +26,7 @@ interface DesktopSettings {
   autoStart: boolean;
   highContrast: boolean;
   enableNeuralGec: boolean;
+  manualCheckOnly: boolean;
   tutorialSeen: boolean;
   rules: RulePreferences;
   userDictionary: string[];
@@ -38,6 +39,7 @@ const DEFAULT_SETTINGS: DesktopSettings = {
   autoStart: true,
   highContrast: false,
   enableNeuralGec: false,
+  manualCheckOnly: false,
   tutorialSeen: false,
   rules: {},
   userDictionary: [],

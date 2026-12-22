@@ -186,14 +186,36 @@ document.addEventListener(
     popover?.hide();
     const ie = e as InputEvent;
     const data = ie.data ?? '';
-    if (
-      ie.inputType === 'insertFromPaste' ||
-      ie.inputType === 'insertLineBreak' ||
-      /[\s.,!?;:()\[\]"«»]/.test(data)
-    ) {
-      scheduleCheck(root, 40);
+    // Wait calmly after finishing a word/sentence so underlines never flash on and off mid-word
+    if (ie.inputType === 'insertFromPaste') {
+      scheduleCheck(root, 180);
+    } else if (ie.inputType === 'insertLineBreak' || /[\s.,!?;:()\[\]"«»]/.test(data)) {
+      scheduleCheck(root, 650);
     } else {
-      scheduleCheck(root, 950);
+      // Do not trigger while actively mid-word; wait for a full typing pause
+      scheduleCheck(root, 1400);
+    }
+  },
+  true,
+);
+
+// Open click-to-fix popover when clicking ANYWHERE on an underlined word (not just the bottom 4px line)
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!activeElement || !overlay || lastDiagnostics.length === 0) return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return; // Don't pop up while user is dragging to select text
+
+    const x = e.clientX;
+    const y = e.clientY;
+    const rects = overlay.getRects();
+    for (const r of rects) {
+      if (x >= r.left - 2 && x <= r.left + r.width + 2 && y >= r.top - 2 && y <= r.top + r.height + 4) {
+        ensureUi();
+        popover?.show(r);
+        return;
+      }
     }
   },
   true,
