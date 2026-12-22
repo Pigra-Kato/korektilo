@@ -11,6 +11,7 @@
       --text: #1c2420;
       --muted: #7a8680;
       --green: #298742;
+      --green-hover: #217036;
       --red: #e53935;
       --shadow-sm: 0 5px 16px rgba(12, 32, 20, 0.08);
       --shadow-md: 0 10px 28px rgba(12, 32, 20, 0.08);
@@ -18,7 +19,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      width: 344px;
+      width: 348px;
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -28,36 +29,33 @@
     .shell { display: flex; flex-direction: column; gap: 13px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); }
+    .top-right { display: inline-flex; align-items: center; gap: 7px; }
 
     @keyframes pulse-green {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(41, 135, 66, 0.48); }
-      60% { box-shadow: 0 0 0 6px rgba(41, 135, 66, 0); }
-    }
-    @keyframes pulse-red {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.52); }
-      60% { box-shadow: 0 0 0 6px rgba(229, 57, 53, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(41, 135, 66, 0.45); }
+      60% { box-shadow: 0 0 0 5px rgba(41, 135, 66, 0); }
     }
     .status-pill {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      display: inline-flex; align-items: center; gap: 6px;
       background: var(--surface); border: none; border-radius: 999px;
-      padding: 6px 12px; font-size: 11.5px; font-weight: 600; color: var(--red);
+      padding: 6px 11px; font-size: 11.5px; font-weight: 600; color: var(--green);
       box-shadow: var(--shadow-sm);
     }
-    .status-pill.connected { color: var(--green); }
-    .status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--red);
-      animation: pulse-red 1.8s ease-out infinite;
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse-green 2.4s ease-out infinite; }
+    .gear-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: none;
+      background: var(--surface); color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: var(--shadow-sm);
+      transition: color 0.15s ease, transform 0.15s ease, background 0.15s ease;
     }
-    .status-pill.connected .status-dot {
-      background: var(--green);
-      animation: pulse-green 2.4s ease-out infinite;
-    }
+    .gear-btn:hover { color: var(--text); transform: translateY(-1px); }
+    .gear-btn.active { background: var(--green); color: #ffffff; }
 
     .card {
       background: var(--surface); border: none;
       border-radius: 20px; padding: 14px; box-shadow: var(--shadow-md);
-      display: flex; flex-direction: column; gap: 14px;
+      display: flex; flex-direction: column; gap: 13px;
     }
     .section-label { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
     .segmented {
@@ -71,19 +69,9 @@
       transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
     .seg-btn:hover:not(.active) { color: var(--text); }
-    /* Requested Mode Colors: Aŭtomata = Gray, Ĉiam = Green, Malŝaltita = Red */
-    .seg-btn.active[data-mode="auto"] {
-      background: #647069; color: #ffffff; font-weight: 600;
-      box-shadow: 0 4px 12px rgba(28, 36, 32, 0.22);
-    }
-    .seg-btn.active[data-mode="on"] {
-      background: var(--green); color: #ffffff; font-weight: 600;
-      box-shadow: 0 4px 12px rgba(41, 135, 66, 0.30);
-    }
-    .seg-btn.active[data-mode="off"] {
-      background: var(--red); color: #ffffff; font-weight: 600;
-      box-shadow: 0 4px 12px rgba(229, 57, 53, 0.30);
-    }
+    .seg-btn.active[data-mode="auto"] { background: #647069; color: #ffffff; font-weight: 600; box-shadow: 0 4px 12px rgba(28, 36, 32, 0.22); }
+    .seg-btn.active[data-mode="on"] { background: var(--green); color: #ffffff; font-weight: 600; box-shadow: 0 4px 12px rgba(41, 135, 66, 0.30); }
+    .seg-btn.active[data-mode="off"] { background: var(--red); color: #ffffff; font-weight: 600; box-shadow: 0 4px 12px rgba(229, 57, 53, 0.30); }
 
     .row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -101,6 +89,23 @@
     .switch input:checked + .slider { background: var(--green); }
     .switch input:checked + .slider::before { transform: translateX(16px); }
 
+    /* In-popup Agordoj view */
+    .hidden { display: none !important; }
+    .settings-panel { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .sec-title { font-size: 11px; font-weight: 600; color: var(--green); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .opt-list { display: flex; flex-direction: column; gap: 7px; }
+    .opt-row { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; line-height: 1.35; }
+    .opt-row input[type="checkbox"] { accent-color: var(--green); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+    .dict-row { display: flex; gap: 6px; margin-top: 4px; }
+    .dict-input { flex: 1; border: none; background: var(--bg); border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: 12px; color: var(--text); outline: none; }
+    .dict-add { border: none; background: var(--green); color: #fff; border-radius: 999px; padding: 0 13px; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .dict-add:hover { background: var(--green-hover); }
+    .dict-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .dict-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--bg); border-radius: 999px; padding: 3px 9px; font-size: 11.5px; }
+    .dict-tag button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0; line-height: 1; }
+    .dict-tag button:hover { color: var(--red); }
+    .privacy-note { background: var(--bg); border-radius: 12px; padding: 8px 10px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+
     @keyframes steam-rise {
       0% { opacity: 0; transform: translateY(1px); }
       15% { opacity: 0.85; }
@@ -117,24 +122,17 @@
     .cat-z { animation: cat-z 2.6s ease-out infinite; }
 
     .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .coffee-link {
+    .coffee-link, .site-link {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 38px; padding: 0 10px; border-radius: 999px;
-      background: var(--surface); color: var(--muted); text-decoration: none;
+      background: var(--surface); text-decoration: none;
       font-size: 11px; font-weight: 500; white-space: nowrap;
       box-shadow: var(--shadow-sm);
       transition: transform 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
-    .coffee-link:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.12); }
-    .site-link {
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      height: 38px; padding: 0 10px; border-radius: 999px;
-      background: var(--surface); color: var(--text); text-decoration: none;
-      font-size: 11.5px; font-weight: 500; white-space: nowrap;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
-    }
-    .site-link:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.12); }
+    .coffee-link { color: var(--muted); }
+    .site-link { color: var(--text); font-size: 11.5px; }
+    .coffee-link:hover, .site-link:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.12); }
   </style>
 </head>
 <body>
@@ -149,13 +147,22 @@
         </svg>
         <span>Korektilo</span>
       </div>
-      <div class="status-pill connected" title="Preta (100% loka)">
-        <span class="status-dot"></span>
-        <span>Preta</span>
+      <div class="top-right">
+        <div class="status-pill" title="100% loka Esperanta motoro">
+          <span class="status-dot"></span>
+          <span>Preta</span>
+        </div>
+        <button id="btn-gear" type="button" class="gear-btn" title="Agordoj" aria-label="Agordoj">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </div>
 
-    <div class="card">
+    <!-- Main View -->
+    <div id="view-main" class="card">
       <div>
         <div class="section-label">Reĝimo</div>
         <div class="segmented" role="radiogroup" aria-label="Reĝimo">
@@ -175,6 +182,41 @@
           <span class="slider"></span>
         </span>
       </label>
+    </div>
+
+    <!-- Agordoj View (toggled by gear icon) -->
+    <div id="view-settings" class="card settings-panel hidden">
+      <div>
+        <div class="sec-title">Erartipoj</div>
+        <div class="opt-list">
+          <label class="opt-row"><input id="opt-ign-unknown" type="checkbox" /> Ne marku nekonatajn vortojn sen propono</label>
+          <label class="opt-row"><input id="opt-ign-case" type="checkbox" /> Ne korektu usklecon</label>
+          <label class="opt-row"><input id="opt-ign-grammar" type="checkbox" /> Ignori gramatikajn erarojn</label>
+          <label class="opt-row"><input id="opt-ign-punct" type="checkbox" /> Ignori interpunkcion (komojn)</label>
+          <label class="opt-row"><input id="opt-ign-apos" type="checkbox" /> Ignori apostrof- kaj ligstreko-erarojn</label>
+          <label class="opt-row"><input id="opt-ign-wordchoice" type="checkbox" /> Ignori vortelektajn erarojn kaj falsajn amikojn</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Aspektigo</div>
+        <div class="opt-list">
+          <label class="opt-row"><input id="opt-contrast" type="checkbox" /> Reliefigi korektojn (alirebleco)</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Uzantovortaro</div>
+        <div class="dict-row">
+          <input id="dict-input" class="dict-input" type="text" placeholder="Aldoni propran vorton…" />
+          <button id="dict-add-btn" class="dict-add" type="button">Aldoni</button>
+        </div>
+        <div id="dict-tags" class="dict-tags"></div>
+      </div>
+
+      <div class="privacy-note">
+        <strong>Konfidenceco:</strong> 100% loka prilaborado en via retumilo — viaj tekstoj neniam forlasas vian komputilon.
+      </div>
     </div>
 
     <div class="footer">

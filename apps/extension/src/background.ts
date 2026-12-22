@@ -17,6 +17,7 @@ async function loadSettings(): Promise<ExtensionSettings> {
         resolve({
           ...DEFAULT_SETTINGS,
           ...stored,
+          rules: { ...(stored.rules ?? {}) },
           userDictionary: Array.isArray(stored.userDictionary) ? stored.userDictionary : [],
           ignoredRules: Array.isArray(stored.ignoredRules) ? stored.ignoredRules : [],
         });
@@ -45,7 +46,11 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
 
   if (msg.type === 'UPDATE_SETTINGS') {
     const current = await loadSettings();
-    const updated: ExtensionSettings = { ...current, ...msg.patch };
+    const updated: ExtensionSettings = {
+      ...current,
+      ...msg.patch,
+      rules: msg.patch.rules ? { ...current.rules, ...msg.patch.rules } : current.rules,
+    };
     await saveSettings(updated);
     return { ok: true, settings: updated };
   }
@@ -60,6 +65,14 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     return { ok: true, settings: current };
   }
 
+  if (msg.type === 'REMOVE_WORD') {
+    const current = await loadSettings();
+    const clean = msg.word.trim().toLowerCase();
+    current.userDictionary = current.userDictionary.filter((w) => w !== clean);
+    await saveSettings(current);
+    return { ok: true, settings: current };
+  }
+
   if (msg.type === 'IGNORE_RULE') {
     const current = await loadSettings();
     if (msg.ruleId && !current.ignoredRules.includes(msg.ruleId)) {
@@ -70,7 +83,6 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
   }
 
   if (msg.type === 'GET_STATUS') {
-    // 100% standalone built-in engine (29k+ Esperanto lexicon + Stage 2 clause parser)
     return { ok: true, ltConnected: true };
   }
 
@@ -80,6 +92,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
       mode: settings.mode,
       xSystem: settings.xSystem,
       includeStyle: true,
+      rules: settings.rules,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
       languageToolUrl: null,

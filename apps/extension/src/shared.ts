@@ -1,11 +1,10 @@
-import type { CheckMode, CheckResult, Diagnostic } from '@korektilo/eo-core';
-
-export type UiLang = 'eo' | 'en';
+import type { CheckMode, CheckResult, Diagnostic, RulePreferences } from '@korektilo/eo-core';
 
 export interface ExtensionSettings {
   mode: CheckMode;
   xSystem: boolean;
-  uiLang: UiLang;
+  highContrast: boolean;
+  rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
 }
@@ -13,7 +12,8 @@ export interface ExtensionSettings {
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   mode: 'auto',
   xSystem: true,
-  uiLang: 'eo',
+  highContrast: false,
+  rules: {},
   userDictionary: [],
   ignoredRules: [],
 };
@@ -24,6 +24,7 @@ export type BgRequest =
   | { type: 'GET_SETTINGS' }
   | { type: 'UPDATE_SETTINGS'; patch: Partial<ExtensionSettings> }
   | { type: 'ADD_WORD'; word: string }
+  | { type: 'REMOVE_WORD'; word: string }
   | { type: 'IGNORE_RULE'; ruleId: string };
 
 export type BgResponse =
@@ -32,7 +33,7 @@ export type BgResponse =
   | { ok: true; settings: ExtensionSettings }
   | { ok: false; error: string };
 
-export type { CheckMode, CheckResult, Diagnostic };
+export type { CheckMode, CheckResult, Diagnostic, RulePreferences };
 
 export interface WebExtApi {
   storage: {
