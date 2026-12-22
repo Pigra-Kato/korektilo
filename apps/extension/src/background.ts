@@ -1,4 +1,4 @@
-import { checkText } from '@korektilo/eo-core';
+import { checkText, normalizeTypoProfile, recordUserCorrection } from '@korektilo/eo-core';
 import {
   DEFAULT_SETTINGS,
   getExtApi,
@@ -20,6 +20,7 @@ async function loadSettings(): Promise<ExtensionSettings> {
     rules: { ...(stored.rules ?? {}) },
     userDictionary: Array.isArray(stored.userDictionary) ? stored.userDictionary : [],
     ignoredRules: Array.isArray(stored.ignoredRules) ? stored.ignoredRules : [],
+    typoProfile: normalizeTypoProfile(stored.typoProfile),
   };
 }
 
@@ -67,6 +68,14 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     return { ok: true, settings: current };
   }
 
+  if (msg.type === 'LEARN_TYPO') {
+    const current = await loadSettings();
+    const updatedProfile = recordUserCorrection(normalizeTypoProfile(current.typoProfile), msg.wrong, msg.right);
+    const updated: ExtensionSettings = { ...current, typoProfile: updatedProfile };
+    await storageSet({ [STORAGE_KEY]: updated });
+    return { ok: true, settings: updated };
+  }
+
   if (msg.type === 'CHECK_TEXT') {
     const settings = await loadSettings();
     const result = await checkText(msg.text, {
@@ -76,6 +85,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
       rules: settings.rules,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
+      typoProfile: settings.typoProfile,
       languageToolUrl: null,
     });
     return { ok: true, result };

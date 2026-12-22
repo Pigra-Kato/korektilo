@@ -85,6 +85,11 @@ function ensureUi(): void {
         if (!activeElement) return;
         const ok = applyReplacement(activeElement, diagnostic, replacement);
         if (ok) {
+          void sendMessage({
+            type: 'LEARN_TYPO',
+            wrong: diagnostic.matchedText,
+            right: replacement,
+          });
           scheduleCheck(activeElement, 60);
         }
       },

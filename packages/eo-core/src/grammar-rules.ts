@@ -1,5 +1,6 @@
 import type { Diagnostic, RulePreferences } from './types.js';
-import { isValidEsperantoWord, suggestCorrections } from './dictionary.js';
+import { isValidEsperantoWord, suggestCorrections, type ExpectedPos } from './dictionary.js';
+import type { UserTypoProfile } from './typo-learner.js';
 
 interface Token {
   text: string;
@@ -272,9 +273,28 @@ export interface LocalCheckParams {
   rules: RulePreferences;
   userDictionary: Set<string>;
   ignoredRules: Set<string>;
+  typoProfile?: UserTypoProfile;
   /** When true, skip local spelling (because full engine already handles Hunspell spelling) */
   skipSpelling?: boolean;
 }
+
+const NOM_PRONOUNS_SET = new Set(['mi', 'vi', 'li', 'ŝi', 'ĝi', 'ni', 'ili', 'oni']);
+const POSSESSIVE_TO_NOM: Record<string, string> = {
+  mia: 'mi', via: 'vi', lia: 'li', ŝia: 'ŝi', ĝia: 'ĝi', nia: 'ni', ilia: 'ili',
+};
+const ENGLISH_PRONOUN_SLIPS: Record<string, string> = {
+  we: 'ni',
+  you: 'vi',
+  they: 'ili',
+  he: 'li',
+  she: 'ŝi',
+};
+const NOUN_ONLY_VERB_TYPOS: Record<string, string[]> = {
+  aferos: ['aferojn', 'aferon'],
+  eraros: ['erarojn', 'eraron'],
+  libros: ['librojn', 'libron'],
+  vortos: ['vortojn', 'vorton'],
+};
 
 /**
  * Runs Korektilo's fast Esperanto spellchecker + grammar + word-choice rules.
@@ -307,16 +327,81 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         continue;
       }
 
+      // Handle single-letter typo "u" before a pronoun ("Aŭ u vi..." -> "ĉu")
+      if (tok.lower === 'u' && next && isSimpleGap(segmentText, tok, next) && NOM_PRONOUNS_SET.has(next.lower)) {
+        const rep = matchCase(tok.text, 'ĉu');
+        diagnostics.push({
+          ruleId: 'EO_SPELL',
+          category: 'spelling',
+          offset: baseOffset + tok.offset,
+          length: tok.length,
+          title: 'Ortografio',
+          message: `Ĉu vi celis «${rep}»?`,
+          replacements: [rep],
+          matchedText: tok.text,
+          source: 'local',
+        });
+        continue;
+      }
+
+      // Handle English pronoun slip before Esperanto verb ("ke eble we eraris" -> "ni")
+      if (
+        ENGLISH_PRONOUN_SLIPS[tok.lower] &&
+        next &&
+        isSimpleGap(segmentText, tok, next) &&
+        /(?:as|is|os|us)$/.test(next.lower)
+      ) {
+        const rep = matchCase(tok.text, ENGLISH_PRONOUN_SLIPS[tok.lower]);
+        diagnostics.push({
+          ruleId: 'EO_SPELL',
+          category: 'spelling',
+          offset: baseOffset + tok.offset,
+          length: tok.length,
+          title: 'Ortografio',
+          message: `Ĉu vi celis «${rep}»?`,
+          replacements: [rep],
+          matchedText: tok.text,
+          source: 'local',
+        });
+        continue;
+      }
+
       if (!isValidEsperantoWord(tok.text, params.userDictionary, tok.isSentenceStart)) {
-        // Infer preferred adjective ending from following noun (e.g. "kelk demandojn" -> prefer -ajn)
+        const prev = tokens[i - 1];
+        let expectedPos: ExpectedPos | undefined;
         let preferredEnding: string | undefined;
+
         if (next && isSimpleGap(segmentText, tok, next) && isNoun(next.lower)) {
-          if (next.lower.endsWith('ojn')) preferredEnding = 'ajn';
-          else if (next.lower.endsWith('oj')) preferredEnding = 'aj';
-          else if (next.lower.endsWith('on')) preferredEnding = 'an';
-          else if (next.lower.endsWith('o')) preferredEnding = 'a';
+          if (next.lower.endsWith('ojn')) { expectedPos = 'adj_ajn'; preferredEnding = 'ajn'; }
+          else if (next.lower.endsWith('oj')) { expectedPos = 'adj_aj'; preferredEnding = 'aj'; }
+          else if (next.lower.endsWith('on')) { expectedPos = 'adj_an'; preferredEnding = 'an'; }
+          else if (next.lower.endsWith('o')) { expectedPos = 'adj_a'; preferredEnding = 'a'; }
+        } else if (next && isSimpleGap(segmentText, tok, next) && NOUN_ONLY_VERB_TYPOS[next.lower]) {
+          expectedPos = 'adj_ajn';
+          preferredEnding = 'ajn';
+        } else if (prev && isSimpleGap(segmentText, prev, tok) && MODAL_VERBS.has(prev.lower)) {
+          expectedPos = 'verb_inf';
+        } else if (
+          prev &&
+          isSimpleGap(segmentText, prev, tok) &&
+          (NOM_PRONOUNS_SET.has(prev.lower) || POSSESSIVE_TO_NOM[prev.lower])
+        ) {
+          expectedPos = 'verb_fin';
+        } else if (
+          prev &&
+          isSimpleGap(segmentText, prev, tok) &&
+          !isValidEsperantoWord(prev.text, params.userDictionary, prev.isSentenceStart) &&
+          /(?:vol|pov|dev|ŝat)/.test(prev.lower)
+        ) {
+          // e.g. "Ĉu vi vols hepi min?" -> after mistyped modal "vols", expect infinitive "helpi"!
+          expectedPos = 'verb_inf';
         }
-        const suggestions = suggestCorrections(tok.text, params.userDictionary, 4, preferredEnding);
+
+        const suggestions = suggestCorrections(tok.text, params.userDictionary, 4, {
+          expectedPos,
+          preferredEnding,
+          typoProfile: params.typoProfile,
+        });
         if (rules.ignoreUnknownWithoutSuggestions && suggestions.length === 0) {
           continue;
         }
@@ -360,6 +445,47 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
           message: `La vorto «${cur.text}» estas ripetita dufoje sinsekve.`,
           replacements: [cur.text],
           matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2a-bis. Possessive pronoun directly before a finite verb ("Mia mistajpas" -> "Mi mistajpas")
+      if (
+        POSSESSIVE_TO_NOM[cur.lower] &&
+        next &&
+        isSimpleGap(segmentText, cur, next) &&
+        /(?:as|is|os|us)$/.test(next.lower) &&
+        !params.ignoredRules.has('EO_POSSESSIVE_BEFORE_VERB')
+      ) {
+        const fix = matchCase(cur.text, POSSESSIVE_TO_NOM[cur.lower]);
+        diagnostics.push({
+          ruleId: 'EO_POSSESSIVE_BEFORE_VERB',
+          category: 'grammar',
+          offset: baseOffset + cur.offset,
+          length: cur.length,
+          title: 'Pronomo anstataŭ posesivo',
+          message: `Antaŭ verbo oni uzas «${fix}» anstataŭ «${cur.text}».`,
+          replacements: [fix],
+          matchedText: cur.text,
+          source: 'local',
+        });
+      }
+
+      // 2a-ter. Noun mistyped as future verb ("aferos" -> "aferojn" / "aferon")
+      if (
+        NOUN_ONLY_VERB_TYPOS[cur.lower] &&
+        !params.ignoredRules.has('EO_NOUN_AS_VERB_TYPO')
+      ) {
+        const reps = NOUN_ONLY_VERB_TYPOS[cur.lower].map((r) => matchCase(cur.text, r));
+        diagnostics.push({
+          ruleId: 'EO_NOUN_AS_VERB_TYPO',
+          category: 'grammar',
+          offset: baseOffset + cur.offset,
+          length: cur.length,
+          title: 'Substantivo anstataŭ verbo',
+          message: `Ĉu vi celis «${reps[0]}» anstataŭ «${cur.text}»?`,
+          replacements: reps,
+          matchedText: cur.text,
           source: 'local',
         });
       }

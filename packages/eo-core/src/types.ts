@@ -1,3 +1,5 @@
+import type { UserTypoProfile } from './typo-learner.js';
+
 export type DiagnosticCategory = 'spelling' | 'grammar' | 'style';
 
 export type CheckMode = 'auto' | 'on' | 'off';
@@ -63,6 +65,8 @@ export interface CheckOptions {
   rules?: RulePreferences;
   /** User-added custom words (case-insensitive) */
   userDictionary?: Iterable<string>;
+  /** Learned personal typo habits for adaptive ranking */
+  typoProfile?: UserTypoProfile;
   /** Rule IDs the user chose to ignore */
   ignoredRules?: Iterable<string>;
   /** Optional LanguageTool endpoint (default: http://127.0.0.1:8010/v2/check). Pass null to stay strictly local. */

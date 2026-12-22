@@ -1,4 +1,4 @@
-import type { CheckMode, CheckResult, Diagnostic, RulePreferences } from '@korektilo/eo-core';
+import type { CheckMode, CheckResult, Diagnostic, RulePreferences, UserTypoProfile } from '@korektilo/eo-core';
 
 export interface ExtensionSettings {
   mode: CheckMode;
@@ -7,6 +7,7 @@ export interface ExtensionSettings {
   rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
+  typoProfile?: UserTypoProfile;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
@@ -24,7 +25,8 @@ export type BgRequest =
   | { type: 'UPDATE_SETTINGS'; patch: Partial<ExtensionSettings> }
   | { type: 'ADD_WORD'; word: string }
   | { type: 'REMOVE_WORD'; word: string }
-  | { type: 'IGNORE_RULE'; ruleId: string };
+  | { type: 'IGNORE_RULE'; ruleId: string }
+  | { type: 'LEARN_TYPO'; wrong: string; right: string };
 
 export type BgResponse =
   | { ok: true; result: CheckResult }

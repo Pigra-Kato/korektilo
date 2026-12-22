@@ -1,4 +1,6 @@
 import { EXTRA_EXACT_WORDS, EXTRA_ROOTS } from './extra-roots.js';
+import { FREQ_LEXICON, FREQ_WORD_LIST } from './freq-lexicon.js';
+import { getPersonalTypoBonus, type UserTypoProfile } from './typo-learner.js';
 
 /**
  * Compact Morphological Esperanto Lexicon & Spellchecker.
@@ -21,7 +23,7 @@ export const CLOSED_WORDS = new Set([
   'el', 'en', 'sur', 'sub', 'super', 'inter', 'apud', 'ĉe', 'tra', 'trans', 'preter',
   'je', 'po', 'ekster', 'intern', 'proksim', 'malproksim', 'ĝuste', 'vere', 'certe',
   'eble', 'fakte', 'efektive', 'kompreneble', 'bedaŭrinde', 'feliĉe', 'bonvolu',
-  'saluton', 'dankon', 'pardonu', 'adiaŭ', 'bis', 'bravo', 'ho', 'ha', 'he', 'fi', 've',
+  'saluton', 'dankon', 'pardonu', 'adiaŭ', 'bis', 'bravo', 'ho', 'ha', 'he', 'fi', 've', 'fek',
   'hura', 'ekzemple', 'ktp', 'k.t.p', 'ekz', 'd-ro', 's-ro', 's-ino', 'f-ino',
   // Pronouns (nominative + accusative)
   'mi', 'min', 'vi', 'vin', 'li', 'lin', 'ŝi', 'ŝin', 'ĝi', 'ĝin',
@@ -164,6 +166,9 @@ function isValidStem(stem: string, depth = 0, allowClosed = true): boolean {
 
 const NON_EO_LETTER_RE = /[qwyx]/i;
 const ONLY_EO_LETTERS_RE = /^[a-zĉĝĥĵŝŭ]+$/i;
+const BLOCKED_FALSE_COMPOUNDS = new Set([
+  'mistapas', 'mistapis', 'mistapos', 'mistapi', 'mistapus',
+]);
 
 /**
  * Returns true if `word` is a valid Esperanto word (closed-class, morphologically
@@ -182,7 +187,8 @@ export function isValidEsperantoWord(
 
   const lower = word.toLowerCase();
   if (userDictionary?.has(lower)) return true;
-  if (CLOSED_WORDS.has(lower) || EXTRA_EXACT_WORDS.has(lower)) return true;
+  if (BLOCKED_FALSE_COMPOUNDS.has(lower)) return false;
+  if (CLOSED_WORDS.has(lower) || FREQ_LEXICON.has(lower) || EXTRA_EXACT_WORDS.has(lower)) return true;
 
   // Skip likely proper nouns mid-sentence (capitalized, not at sentence start)
   if (!isSentenceStart && word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) {
@@ -205,13 +211,36 @@ export function isValidEsperantoWord(
   return false;
 }
 
-// Common Esperanto diacritic confusion pairs (for high-priority hat-missing suggestions)
+// Esperanto diacritic confusion pairs
 const DIACRITIC_SUBS: Record<string, string> = {
   c: 'ĉ', g: 'ĝ', h: 'ĥ', j: 'ĵ', s: 'ŝ', u: 'ŭ',
   ĉ: 'c', ĝ: 'g', ĥ: 'h', ĵ: 'j', ŝ: 's', ŭ: 'u',
 };
 
-const EO_ALPHABET = 'abcĉdefgĝhĥijĵklmnoprsŝtuŭvz';
+// QWERTY keyboard physical neighbor map (covers Esperanto base letters + common adjacent slips)
+const KEYBOARD_NEIGHBORS: Record<string, string> = {
+  q: 'wa', w: 'qeas', e: 'wrds', r: 'etfd', t: 'rygf', y: 'tuhg', u: 'yijh', i: 'uokj', o: 'iplk', p: 'ol',
+  a: 'qwsz', s: 'wedxza', d: 'erfcxs', f: 'rtgvcd', g: 'tyhbvf', h: 'yujnbg', j: 'uikmnh', k: 'iolmj', l: 'opk',
+  z: 'asx', x: 'zsdc', c: 'xdfv', v: 'cfgb', b: 'vghn', n: 'bhjm', m: 'njk',
+};
+
+function baseLetter(ch: string): string {
+  switch (ch) {
+    case 'ĉ': return 'c';
+    case 'ĝ': return 'g';
+    case 'ĥ': return 'h';
+    case 'ĵ': return 'j';
+    case 'ŝ': return 's';
+    case 'ŭ': return 'u';
+    default: return ch;
+  }
+}
+
+function isKeyboardAdjacent(a: string, b: string): boolean {
+  const ba = baseLetter(a);
+  const bb = baseLetter(b);
+  return KEYBOARD_NEIGHBORS[ba]?.includes(bb) ?? false;
+}
 
 function preserveCase(template: string, suggestion: string): string {
   if (!template) return suggestion;
@@ -224,95 +253,211 @@ function preserveCase(template: string, suggestion: string): string {
   return suggestion;
 }
 
+/** Collapses stuttered repeated letters (e.g. "eeeble" -> "eble", "penssas" -> "pensas"). */
+function collapseStutters(word: string): string {
+  return word.replace(/(.)\1+/g, '$1');
+}
+
 /**
- * Generates ranked spelling suggestions for a misspelled Esperanto word:
- *  Priority 1: Missing/extra Esperanto diacritic (ĉ/ĝ/ĥ/ĵ/ŝ/ŭ) — e.g. "cau" -> "ĉu", "sajnas" -> "ŝajnas"
- *  Priority 2: Single-character Damerau-Levenshtein edits (transposition, deletion, substitution, insertion)
- *  Priority 3: Missing grammatical ending (-o, -a, -e, -as, -is, -i)
+ * Keyboard-aware weighted Damerau-Levenshtein distance between typed `a` and candidate `b`.
+ *  - Diacritic swap (c<->ĉ, s<->ŝ, etc.): 0.22
+ *  - Stuttered duplicate deletion (penssas -> pensas, eeeble -> eble): 0.14
+ *  - Adjacent QWERTY key substitution: 0.48
+ *  - Adjacent character transposition: 0.45
+ *  - Standard insertion (dropped key like vols->volas, hepi->helpi): 0.68
+ *  - Standard deletion: 0.85
+ *  - Non-adjacent substitution: 1.05
+ */
+function keyboardEditDistance(a: string, b: string, maxCost: number): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 4) return maxCost + 1;
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    const delCost = i > 1 && a[i - 1] === a[i - 2] ? 0.14 : 0.85;
+    dp[i][0] = dp[i - 1][0] + delCost;
+  }
+  for (let j = 1; j <= n; j++) {
+    dp[0][j] = dp[0][j - 1] + 0.68;
+  }
+
+  for (let i = 1; i <= m; i++) {
+    let rowMin = Infinity;
+    const ca = a[i - 1];
+    const isStutter = i > 1 && ca === a[i - 2];
+
+    for (let j = 1; j <= n; j++) {
+      const cb = b[j - 1];
+      let subCost = 0;
+      if (ca !== cb) {
+        if (DIACRITIC_SUBS[ca] === cb) subCost = 0.22;
+        else if (isKeyboardAdjacent(ca, cb)) subCost = 0.48;
+        else subCost = 1.05;
+      }
+
+      const delCost = isStutter ? 0.14 : 0.85;
+      const insCost = 0.68;
+
+      let val = Math.min(
+        dp[i - 1][j] + delCost,
+        dp[i][j - 1] + insCost,
+        dp[i - 1][j - 1] + subCost,
+      );
+
+      if (i > 1 && j > 1 && ca === b[j - 2] && a[i - 2] === cb) {
+        val = Math.min(val, dp[i - 2][j - 2] + 0.45);
+      }
+
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+
+    if (rowMin > maxCost) return maxCost + 1;
+  }
+
+  return dp[m][n];
+}
+
+export type ExpectedPos =
+  | 'verb_fin'
+  | 'verb_inf'
+  | 'adj_ajn'
+  | 'adj_aj'
+  | 'adj_an'
+  | 'adj_a'
+  | 'noun_ojn'
+  | 'noun_on'
+  | 'question';
+
+export interface SuggestionContext {
+  expectedPos?: ExpectedPos;
+  preferredEnding?: string;
+  typoProfile?: UserTypoProfile;
+}
+
+function posBonus(candidate: string, lowerInput: string, ctx?: SuggestionContext): number {
+  if (!ctx) return 0;
+  let bonus = 0;
+  if (ctx.preferredEnding && candidate.endsWith(ctx.preferredEnding)) {
+    bonus += 0.85;
+    if (candidate.startsWith(lowerInput) && lowerInput.length >= 3) {
+      // Truncated stem completion (e.g. "kelk" + "ajn" -> "kelkajn")
+      bonus += 0.95;
+    }
+  }
+  switch (ctx.expectedPos) {
+    case 'verb_fin':
+      if (candidate.endsWith('as')) bonus += 0.68;
+      else if (/(?:is|os|us)$/.test(candidate)) bonus += 0.50;
+      break;
+    case 'verb_inf':
+      if (candidate.endsWith('i') && candidate.length >= 4) bonus += 0.65;
+      break;
+    case 'adj_ajn':
+      if (candidate.endsWith('ajn')) bonus += 0.70;
+      break;
+    case 'adj_aj':
+      if (candidate.endsWith('aj')) bonus += 0.70;
+      break;
+    case 'adj_an':
+      if (candidate.endsWith('an')) bonus += 0.70;
+      break;
+    case 'adj_a':
+      if (candidate.endsWith('a')) bonus += 0.55;
+      break;
+    case 'question':
+      if (candidate === 'ĉu') bonus += 0.95;
+      break;
+  }
+  return bonus;
+}
+
+/**
+ * Clean-slate frequency-ranked, keyboard-aware, adaptive Esperanto suggestion engine.
+ * ONLY ranks real attested Esperanto words from FREQ_WORD_LIST + userDictionary
+ * (never invents nonexistent compounds like "penssaso", "volso", or "ĉeeble").
  */
 export function suggestCorrections(
   word: string,
   userDictionary?: Set<string>,
   maxResults = 4,
-  preferredEnding?: string,
+  contextOrEnding?: string | SuggestionContext,
 ): string[] {
   const lower = word.toLowerCase();
-  const found = new Set<string>();
-  const addIfValid = (cand: string) => {
-    if (found.size >= maxResults * 4) return;
-    if (cand !== lower && cand.length >= 2 && isValidEsperantoWord(cand, userDictionary, true)) {
-      found.add(cand);
-    }
+  const collapsed = collapseStutters(lower);
+  const ctx: SuggestionContext | undefined =
+    typeof contextOrEnding === 'string'
+      ? { preferredEnding: contextOrEnding }
+      : contextOrEnding;
+
+  const baseMaxCost = lower.length <= 4 ? 1.55 : lower.length <= 7 ? 2.15 : 2.55;
+  const scored: Array<{ word: string; score: number }> = [];
+
+  const evaluate = (cand: string, freq: number) => {
+    if (cand === lower) return;
+    // Fast length pre-filter (accounting for stuttered repeats like "eeeble" and stem completions like "kelk"->"kelkajn")
+    const lenDiff = Math.min(Math.abs(cand.length - lower.length), Math.abs(cand.length - collapsed.length));
+    if (lenDiff > 3) return;
+
+    const matchesExpectedEnding = Boolean(ctx?.preferredEnding && cand.endsWith(ctx.preferredEnding));
+    const effectiveMaxCost = matchesExpectedEnding ? baseMaxCost + 1.25 : baseMaxCost;
+
+    const rawDist = keyboardEditDistance(lower, cand, effectiveMaxCost);
+    const colDist =
+      collapsed !== lower
+        ? keyboardEditDistance(collapsed, cand, effectiveMaxCost) + 0.14
+        : Infinity;
+    const dist = Math.min(rawDist, colDist);
+    if (dist > effectiveMaxCost) return;
+
+    // Combine edit distance - log frequency bonus - contextual POS bonus - learned personal typo bonus
+    const freqBonus = Math.log10(freq + 1) * 0.24;
+    const pBonus = posBonus(cand, lower, ctx);
+    const userBonus = getPersonalTypoBonus(ctx?.typoProfile, lower, cand);
+    const totalScore = dist - freqBonus - pBonus - userBonus;
+
+    scored.push({ word: cand, score: totalScore });
   };
 
-  // 1. Diacritic swaps (1-char and 2-char combinations for short words)
-  const diacriticPositions: number[] = [];
-  for (let i = 0; i < lower.length; i++) {
-    if (DIACRITIC_SUBS[lower[i]]) {
-      diacriticPositions.push(i);
-      const cand = lower.slice(0, i) + DIACRITIC_SUBS[lower[i]] + lower.slice(i + 1);
-      addIfValid(cand);
-    }
+  for (let i = 0; i < FREQ_WORD_LIST.length; i++) {
+    const [cand, freq] = FREQ_WORD_LIST[i];
+    evaluate(cand, freq);
   }
-  if (found.size < maxResults && diacriticPositions.length >= 2) {
-    for (let a = 0; a < diacriticPositions.length; a++) {
-      for (let b = a + 1; b < diacriticPositions.length; b++) {
-        const i = diacriticPositions[a];
-        const j = diacriticPositions[b];
-        const cand =
-          lower.slice(0, i) +
-          DIACRITIC_SUBS[lower[i]] +
-          lower.slice(i + 1, j) +
-          DIACRITIC_SUBS[lower[j]] +
-          lower.slice(j + 1);
-        addIfValid(cand);
+
+  if (userDictionary) {
+    for (const u of userDictionary) {
+      if (!FREQ_LEXICON.has(u)) {
+        evaluate(u, 400);
       }
     }
   }
 
-  // 1b. Missing final Esperanto grammatical ending (e.g. "korektil" -> "korektilo", "kelk" -> "kelkajn")
-  for (const end of ['o', 'on', 'oj', 'ojn', 'a', 'an', 'aj', 'ajn', 'e', 'i', 'as', 'is', 'os']) {
-    addIfValid(lower + end);
-  }
-
-  // 2. Adjacent transpositions (very common typo)
-  for (let i = 0; i < lower.length - 1; i++) {
-    const cand = lower.slice(0, i) + lower[i + 1] + lower[i] + lower.slice(i + 2);
-    addIfValid(cand);
-  }
-
-  // 3. Single deletions
-  for (let i = 0; i < lower.length; i++) {
-    addIfValid(lower.slice(0, i) + lower.slice(i + 1));
-  }
-
-  // 4. Single substitutions
-  for (let i = 0; i < lower.length; i++) {
-    for (let c = 0; c < EO_ALPHABET.length; c++) {
-      const ch = EO_ALPHABET[c];
-      if (ch !== lower[i]) {
-        addIfValid(lower.slice(0, i) + ch + lower.slice(i + 1));
+  // Also include directly learned personal word corrections even for rare words outside FREQ_WORD_LIST
+  const pairCounts = ctx?.typoProfile?.pairCounts;
+  if (pairCounts) {
+    const prefix = `${lower}->`;
+    for (const [key, count] of Object.entries(pairCounts)) {
+      if (key.startsWith(prefix)) {
+        const target = key.slice(prefix.length);
+        if (target && !FREQ_LEXICON.has(target) && !userDictionary?.has(target)) {
+          evaluate(target, 1500 + count * 500);
+        }
       }
     }
   }
 
-  // 5. Single insertions
-  for (let i = 0; i <= lower.length; i++) {
-    for (let c = 0; c < EO_ALPHABET.length; c++) {
-      addIfValid(lower.slice(0, i) + EO_ALPHABET[c] + lower.slice(i));
+  scored.sort((a, b) => a.score - b.score);
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const item of scored) {
+    if (!seen.has(item.word)) {
+      seen.add(item.word);
+      unique.push(preserveCase(word, item.word));
+      if (unique.length >= maxResults) break;
     }
   }
 
-  const list = Array.from(found);
-  if (preferredEnding) {
-    list.sort((a, b) => {
-      const aMatch = a.endsWith(preferredEnding) ? 0 : 1;
-      const bMatch = b.endsWith(preferredEnding) ? 0 : 1;
-      return aMatch - bMatch;
-    });
-  }
-
-  return list
-    .slice(0, maxResults)
-    .map((s) => preserveCase(word, s));
+  return unique;
 }

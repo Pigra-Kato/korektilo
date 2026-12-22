@@ -11,6 +11,7 @@ export * from './lang-detect.js';
 export * from './dictionary.js';
 export * from './grammar-rules.js';
 export * from './clause-parser.js';
+export * from './typo-learner.js';
 export * from './lt-client.js';
 
 function deduplicateDiagnostics(items: Diagnostic[]): Diagnostic[] {
@@ -123,6 +124,7 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
       rules,
       userDictionary: userDict,
       ignoredRules,
+      typoProfile: options.typoProfile,
       skipSpelling: ltDiags !== null,
     });
     const clauseDiags = runClauseParser(unicodeSeg, 0, rules, ignoredRules, userDict);

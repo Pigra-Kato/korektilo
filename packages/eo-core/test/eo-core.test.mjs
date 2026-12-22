@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   checkText,
+  createEmptyTypoProfile,
   detectEsperanto,
   isValidEsperantoWord,
+  recordUserCorrection,
   suggestCorrections,
   xSystemToUnicode,
   mapSpanToOriginal,
@@ -140,4 +142,39 @@ test('accepts modern ReVo words like apo and catches infinitive transitive accus
   assert.equal(kelk.diagnostics.length, 1, `Expected kelk to be flagged, got ${JSON.stringify(kelk.diagnostics)}`);
   assert.equal(kelk.diagnostics[0].matchedText, 'kelk');
   assert.equal(kelk.diagnostics[0].replacements[0], 'kelkajn');
+});
+
+test('rebuilt keyboard-aware & frequency-ranked engine handles typo-heavy Esperanto cleanly with zero fake words', async () => {
+  const text =
+    'Ĉu vi vols hepi min? Ĉu vi vidas la akuzativo? Aŭ u vi vidas aliajn erarojn? Mia mistapas, faras alidds aferos. Ho fek, mi penssas ke eeeble we eraris.';
+  const res = await checkText(text, { mode: 'auto', languageToolUrl: null });
+  const byMatch = new Map(res.diagnostics.map((d) => [d.matchedText, d]));
+
+  assert.equal(byMatch.get('vols')?.replacements[0], 'volas', `vols -> ${JSON.stringify(byMatch.get('vols')?.replacements)}`);
+  assert.equal(byMatch.get('hepi')?.replacements[0], 'helpi', `hepi -> ${JSON.stringify(byMatch.get('hepi')?.replacements)}`);
+  assert.equal(byMatch.get('akuzativo')?.replacements[0], 'akuzativon');
+  assert.equal(byMatch.get('u')?.replacements[0], 'ĉu');
+  assert.equal(byMatch.get('Mia')?.replacements[0], 'Mi');
+  assert.equal(byMatch.get('mistapas')?.replacements[0], 'mistajpas', `mistapas -> ${JSON.stringify(byMatch.get('mistapas')?.replacements)}`);
+  assert.equal(byMatch.get('alidds')?.replacements[0], 'aliajn', `alidds -> ${JSON.stringify(byMatch.get('alidds')?.replacements)}`);
+  assert.equal(byMatch.get('aferos')?.replacements[0], 'aferojn', `aferos -> ${JSON.stringify(byMatch.get('aferos')?.replacements)}`);
+  assert.equal(byMatch.has('fek'), false, 'Slang "fek" must NOT be flagged');
+  assert.equal(byMatch.get('penssas')?.replacements[0], 'pensas', `penssas -> ${JSON.stringify(byMatch.get('penssas')?.replacements)}`);
+  assert.equal(byMatch.get('eeeble')?.replacements[0], 'eble', `eeeble -> ${JSON.stringify(byMatch.get('eeeble')?.replacements)}`);
+  assert.equal(byMatch.get('we')?.replacements[0], 'ni');
+
+  // Verify no fake invented words ever appear
+  for (const d of res.diagnostics) {
+    for (const r of d.replacements) {
+      assert.ok(!['volso', 'penssaso', 'ĉeeble', 'deeble', 'alidas'].includes(r.toLowerCase()), `Fake word suggested: ${r}`);
+    }
+  }
+});
+
+test('adaptive user typo learner boosts personal typing habits', () => {
+  let profile = createEmptyTypoProfile();
+  profile = recordUserCorrection(profile, 'tehnologio', 'teknologio');
+  profile = recordUserCorrection(profile, 'tehnologio', 'teknologio');
+  const sug = suggestCorrections('tehnologio', undefined, 4, { typoProfile: profile });
+  assert.equal(sug[0], 'teknologio');
 });
