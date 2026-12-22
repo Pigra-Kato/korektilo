@@ -123,7 +123,7 @@ await Promise.all([
     bundle: true,
     platform: 'node',
     format: 'cjs',
-    external: ['electron'],
+    external: ['electron', 'onnxruntime-node'],
     outfile: path.join(dist, 'main', 'index.js'),
   }),
   esbuild.build({

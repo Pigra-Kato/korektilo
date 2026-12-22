@@ -18,6 +18,7 @@ import {
   type RulePreferences,
 } from '@korektilo/eo-core';
 import { LanguageToolManager } from './lt-manager.js';
+import { NeuralGecManager } from './gec-manager.js';
 
 interface DesktopSettings {
   mode: CheckMode;
@@ -43,6 +44,7 @@ let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 const ltManager = new LanguageToolManager();
+const gecManager = new NeuralGecManager();
 
 function settingsPath(): string {
   return path.join(app.getPath('userData'), 'korektilo-settings.json');
@@ -227,7 +229,7 @@ function setupIpc(): void {
 
   ipcMain.handle('korektilo:check', async (_e, text: string): Promise<CheckResult> => {
     const settings = loadSettings();
-    return checkText(text, {
+    const res = await checkText(text, {
       mode: settings.mode,
       xSystem: settings.xSystem,
       includeStyle: true,
@@ -237,6 +239,29 @@ function setupIpc(): void {
       languageToolUrl: DEFAULT_LT_URL,
       languageToolTimeoutMs: 2500,
     });
+
+    // Stage 3: Layer optional local quantized ONNX neural GEC suggestions when available
+    if (!res.skipped && !settings.rules?.ignoreGrammar && gecManager.getStatus().available) {
+      try {
+        const neuralDiags = await gecManager.checkText(text);
+        if (neuralDiags.length > 0) {
+          const existing = res.diagnostics;
+          for (const nd of neuralDiags) {
+            const overlaps = existing.some(
+              (ed) => nd.offset < ed.offset + ed.length && nd.offset + nd.length > ed.offset,
+            );
+            if (!overlaps) {
+              existing.push(nd);
+            }
+          }
+          existing.sort((a, b) => a.offset - b.offset);
+        }
+      } catch {
+        // Never fail a check if neural model encounters an edge case
+      }
+    }
+
+    return res;
   });
 
   ipcMain.handle('korektilo:copy', (_e, text: string) => {

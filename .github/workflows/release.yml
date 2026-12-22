@@ -69,7 +69,9 @@ jobs:
         run: npm run build:core
 
       - name: Bundle LanguageTool (eo) & minimal jlink JRE
-        run: npm run prepare-bundle --workspace=packages/lt-server
+        run: |
+          npm run prepare-bundle --workspace=packages/lt-server
+          mkdir -p apps/desktop/resources/gec
 
       - name: Package self-contained desktop installer
         run: npm run dist --workspace=apps/desktop

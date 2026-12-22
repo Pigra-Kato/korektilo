@@ -18,6 +18,10 @@ extraResources:
     to: jre
     filter:
       - "**/*"
+  - from: resources/gec
+    to: gec
+    filter:
+      - "**/*"
 mac:
   category: public.app-category.productivity
   target:
