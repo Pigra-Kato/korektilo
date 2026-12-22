@@ -1,0 +1,11 @@
+{
+  "name": "@korektilo/gec-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-corpus": "node scripts/fetch-wikisource.mjs",
+    "generate-dataset": "node scripts/generate-dataset.mjs",
+    "prepare-data": "npm run fetch-corpus && npm run generate-dataset"
+  }
+}

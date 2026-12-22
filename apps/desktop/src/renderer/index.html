@@ -105,10 +105,30 @@
       color: var(--muted);
     }
     .icon-pill:hover { color: var(--text); }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa6a0; }
-    .pill.lt-ok { color: var(--green); cursor: default; }
-    .pill.lt-ok:hover { transform: none; }
-    .pill.lt-ok .status-dot { background: var(--green); }
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(41, 135, 66, 0.48); }
+      60% { box-shadow: 0 0 0 6px rgba(41, 135, 66, 0); }
+    }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.52); }
+      60% { box-shadow: 0 0 0 6px rgba(229, 57, 53, 0); }
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--red);
+      animation: pulse-red 1.8s ease-out infinite;
+    }
+    .pill.status-pill { color: var(--red); font-weight: 600; cursor: default; }
+    .pill.status-pill:hover { transform: none; }
+    .pill.status-pill.lt-ok {
+      width: 36px; padding: 0; justify-content: center;
+    }
+    .pill.status-pill.lt-ok .status-dot {
+      width: 9px; height: 9px;
+      background: var(--green);
+      animation: pulse-green 2.4s ease-out infinite;
+    }
+    .pill.status-pill.lt-ok #status-label { display: none; }
     @keyframes steam-rise {
       0% { opacity: 0; transform: translateY(1px); }
       15% { opacity: 0.8; }
@@ -248,9 +268,9 @@
     <div class="toolbar">
       <button id="btn-mode" type="button" class="pill active">Reĝimo: Aŭtomata</button>
       <button id="btn-x" type="button" class="pill active">X-sistemo</button>
-      <div id="status-pill" class="pill">
+      <div id="status-pill" class="pill status-pill" title="Nekonektita">
         <span class="status-dot"></span>
-        <span id="status-label">Baza motoro</span>
+        <span id="status-label">Nekonektita</span>
       </div>
       <button id="btn-settings" type="button" class="pill icon-pill" title="Agordoj" aria-label="Agordoj">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

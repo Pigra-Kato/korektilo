@@ -136,10 +136,12 @@ function renderSettings(): void {
 function renderStatus(): void {
   if (ltStatus.running) {
     statusPill.classList.add('lt-ok');
-    statusLabel.textContent = 'Konektita';
+    statusPill.title = 'Konektita';
+    statusLabel.textContent = '';
   } else {
     statusPill.classList.remove('lt-ok');
-    statusLabel.textContent = 'Baza motoro';
+    statusPill.title = 'Nekonektita';
+    statusLabel.textContent = 'Nekonektita';
   }
 }
 
