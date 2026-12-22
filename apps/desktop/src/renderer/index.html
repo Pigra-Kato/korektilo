@@ -13,10 +13,10 @@
       --green: #298742;
       --green-hover: #217036;
       --red: #e53935;
+      --blue: #2563eb;
       --amber: #d97706;
-      --teal: #0d9488;
       --border: rgba(18, 38, 26, 0.08);
-      --shadow-sm: 0 4px 16px rgba(12, 32, 20, 0.06);
+      --shadow-sm: 0 5px 16px rgba(12, 32, 20, 0.08);
       --shadow-md: 0 12px 36px rgba(12, 32, 20, 0.07);
     }
     * { box-sizing: border-box; }
@@ -30,81 +30,37 @@
       display: flex;
       flex-direction: column;
     }
-    body.high-contrast .diag-item {
-      border: 2px solid #1c2420;
-      background: #ffffff;
-    }
-    body.high-contrast .diag-match {
-      background: #1c2420;
-      color: #ffffff;
-    }
+    body.high-contrast .diag-item { border: 2px solid #1c2420; background: #ffffff; }
+    body.high-contrast .diag-match { background: #1c2420; color: #ffffff; }
+
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 16px 22px 10px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 16px 22px 10px; flex-wrap: wrap;
     }
     .brand-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      background: var(--surface);
-      border: none;
-      border-radius: 999px;
-      padding: 6px 15px 6px 8px;
-      font-size: 14px;
-      font-weight: 600;
-      box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08);
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--surface); border: none; border-radius: 999px;
+      padding: 6px 15px 6px 8px; font-size: 14px; font-weight: 600;
+      box-shadow: var(--shadow-sm);
     }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
-      background: var(--surface);
-      border: none;
-      border-radius: 999px;
-      padding: 0 14px;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--text);
-      box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08);
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; height: 36px;
+      background: var(--surface); border: none; border-radius: 999px;
+      padding: 0 14px; font-family: inherit; font-size: 12.5px; font-weight: 500;
+      color: var(--text); box-shadow: var(--shadow-sm); cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
     .pill:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(12, 32, 20, 0.11); }
-    .pill.active, .pill.mode-auto {
-      background: var(--green);
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(41, 135, 66, 0.28);
-    }
-    .pill.mode-on {
-      background: #1e6091;
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(30, 96, 145, 0.28);
-    }
-    .pill.mode-off {
-      background: #e5eae7;
-      color: #5d6a63;
-      box-shadow: 0 4px 12px rgba(12, 32, 20, 0.06);
-    }
-    .icon-pill {
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      justify-content: center;
-      color: var(--muted);
-    }
+    .pill.active { background: var(--green); color: #ffffff; box-shadow: 0 6px 18px rgba(41, 135, 66, 0.28); }
+    /* Requested Mode Colors: Aŭtomata = Gray, Ĉiam = Green, Malŝaltita = Red */
+    .pill.mode-auto { background: #647069; color: #ffffff; box-shadow: 0 6px 16px rgba(28, 36, 32, 0.18); }
+    .pill.mode-on { background: var(--green); color: #ffffff; box-shadow: 0 6px 18px rgba(41, 135, 66, 0.30); }
+    .pill.mode-off { background: var(--red); color: #ffffff; box-shadow: 0 6px 18px rgba(229, 57, 53, 0.28); }
+
+    .icon-pill { width: 36px; height: 36px; padding: 0; justify-content: center; color: var(--muted); font-weight: 700; }
     .icon-pill:hover { color: var(--text); }
+
     @keyframes pulse-green {
       0%, 100% { box-shadow: 0 0 0 0 rgba(41, 135, 66, 0.48); }
       60% { box-shadow: 0 0 0 6px rgba(41, 135, 66, 0); }
@@ -113,22 +69,12 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.52); }
       60% { box-shadow: 0 0 0 6px rgba(229, 57, 53, 0); }
     }
-    .status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--red);
-      animation: pulse-red 1.8s ease-out infinite;
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse-red 1.8s ease-out infinite; }
     .pill.status-pill { color: var(--red); font-weight: 600; cursor: default; }
     .pill.status-pill:hover { transform: none; }
-    .pill.status-pill.lt-ok {
-      width: 36px; padding: 0; justify-content: center;
-    }
-    .pill.status-pill.lt-ok .status-dot {
-      width: 9px; height: 9px;
-      background: var(--green);
-      animation: pulse-green 2.4s ease-out infinite;
-    }
-    .pill.status-pill.lt-ok #status-label { display: none; }
+    .pill.status-pill.lt-ok { color: var(--green); }
+    .pill.status-pill.lt-ok .status-dot { background: var(--green); animation: pulse-green 2.4s ease-out infinite; }
+
     @keyframes steam-rise {
       0% { opacity: 0; transform: translateY(1px); }
       15% { opacity: 0.8; }
@@ -141,35 +87,54 @@
       display: inline-flex; align-items: center; gap: 8px; height: 36px;
       background: var(--surface); color: var(--muted); border: none;
       border-radius: 999px; padding: 0 14px; font-family: inherit; font-size: 12.5px;
-      font-weight: 500; box-shadow: 0 5px 16px rgba(12, 32, 20, 0.08); cursor: pointer;
+      font-weight: 500; box-shadow: var(--shadow-sm); cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
       white-space: nowrap;
     }
     .bmc-btn:hover { transform: translateY(-1px); color: var(--green); box-shadow: 0 8px 22px rgba(12, 32, 20, 0.12); }
+
     .workspace {
-      flex: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
-      gap: 16px;
-      padding: 10px 22px 22px;
-      min-height: 0;
+      flex: 1; display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+      gap: 16px; padding: 10px 22px 22px; min-height: 0;
     }
     @media (max-width: 780px) { .workspace { grid-template-columns: 1fr; } }
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 22px; padding: 18px 20px; box-shadow: var(--shadow-md);
+      background: var(--surface); border: none; border-radius: 22px;
+      padding: 18px 20px; box-shadow: var(--shadow-md);
       display: flex; flex-direction: column; min-height: 0;
     }
+
+    /* Synchronized inline underline backdrop + transparent textarea */
     .editor-card { position: relative; padding: 0; overflow: hidden; }
-    .editor-area {
-      flex: 1; width: 100%; border: none; outline: none; resize: none;
+    .editor-stack { position: relative; flex: 1; display: flex; min-height: 320px; }
+    .editor-backdrop, .editor-area {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      margin: 0; padding: 20px 22px 62px 22px;
       font-family: inherit; font-size: 16px; line-height: 1.65;
-      color: var(--text); background: transparent;
-      padding: 20px 22px 62px 22px; min-height: 300px;
+      letter-spacing: normal; word-spacing: normal;
+      white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+      overflow-y: auto; border: none; outline: none; resize: none;
+    }
+    .editor-backdrop {
+      color: transparent; pointer-events: none; z-index: 1;
+    }
+    .editor-area {
+      background: transparent; color: var(--text); caret-color: var(--text); z-index: 2;
     }
     .editor-area::placeholder { color: var(--muted); }
+
+    /* Severity underline highlights inside the textbox */
+    mark.hl {
+      background: transparent; color: transparent; border-radius: 3px;
+      padding-bottom: 1px;
+    }
+    mark.hl.spelling { border-bottom: 2.5px solid var(--red); background: rgba(229, 57, 53, 0.08); }
+    mark.hl.grammar { border-bottom: 2.5px solid var(--blue); background: rgba(37, 99, 235, 0.08); }
+    mark.hl.style { border-bottom: 2.5px dotted var(--amber); background: rgba(217, 119, 6, 0.08); }
+
     .editor-bottom-bar {
-      position: absolute; left: 0; right: 0; bottom: 0; height: 54px;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 54px; z-index: 3;
       padding: 14px 18px 12px 22px; display: flex; align-items: flex-end; justify-content: space-between;
       background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 42%, #ffffff 78%);
       pointer-events: none;
@@ -184,32 +149,48 @@
     }
     .copy-icon-btn:hover { background: #e2e8e4; color: var(--text); transform: translateY(-1px); }
     .copy-icon-btn.copied { background: #e1f2e6; color: var(--green); }
-    .panel-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+
+    .panel-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 8px; }
     .panel-title { font-size: 13.5px; font-weight: 600; }
     .panel-count { font-size: 12px; color: var(--muted); }
+    .legend {
+      display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--muted);
+      padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
     .diag-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
     .empty-state { margin: auto 0; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.55; padding: 24px 12px; }
-    .diag-item { border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; background: #fcfdfd; display: flex; flex-direction: column; gap: 8px; }
+    .diag-item {
+      border: none; border-radius: 16px; padding: 12px 14px; background: #f6f8f7;
+      display: flex; flex-direction: column; gap: 8px;
+      border-left: 4px solid var(--blue);
+    }
+    .diag-item.spelling { border-left-color: var(--red); }
+    .diag-item.grammar { border-left-color: var(--blue); }
+    .diag-item.style { border-left-color: var(--amber); }
     .diag-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .diag-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
     .dot { width: 8px; height: 8px; border-radius: 50%; }
     .dot.spelling { background: var(--red); }
-    .dot.grammar { background: var(--amber); }
-    .dot.style { background: var(--teal); }
-    .diag-match { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 999px; }
+    .dot.grammar { background: var(--blue); }
+    .dot.style { background: var(--amber); }
+    .diag-match { font-size: 12px; font-weight: 600; color: var(--text); background: #ffffff; padding: 2px 9px; border-radius: 999px; box-shadow: 0 2px 6px rgba(12, 32, 20, 0.06); }
     .diag-msg { margin: 0; font-size: 13px; line-height: 1.45; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
-      appearance: none; border: 1px solid rgba(41, 135, 66, 0.28); background: #ffffff;
+      appearance: none; border: none; background: #ffffff;
       color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
-      padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 3px 10px rgba(12, 32, 20, 0.08);
+      transition: background 0.14s ease, color 0.14s ease;
     }
-    .chip:hover { background: var(--green); color: #ffffff; border-color: var(--green); }
+    .chip:hover { background: var(--green); color: #ffffff; }
     .diag-actions { display: flex; gap: 10px; font-size: 11.5px; }
     .link-btn { appearance: none; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 11.5px; padding: 0; cursor: pointer; }
     .link-btn:hover { color: var(--text); text-decoration: underline; }
 
-    /* Agordoj Modal */
+    /* Modals (Agordoj & Gvidilo) */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 200;
       background: rgba(16, 28, 20, 0.42); backdrop-filter: blur(4px);
@@ -217,10 +198,10 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+      width: 100%; max-width: 540px; max-height: 86vh; overflow-y: auto;
       background: var(--surface); border-radius: 24px; padding: 22px 24px;
       box-shadow: 0 24px 64px rgba(12, 32, 20, 0.22);
-      display: flex; flex-direction: column; gap: 16px;
+      display: flex; flex-direction: column; gap: 15px;
     }
     .modal-head { display: flex; align-items: center; justify-content: space-between; }
     .modal-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
@@ -231,27 +212,23 @@
     .opt-row { display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
     .opt-row input[type="checkbox"] { accent-color: var(--green); width: 15px; height: 15px; cursor: pointer; }
     .dict-row { display: flex; gap: 8px; margin-top: 4px; }
-    .dict-input {
-      flex: 1; border: 1px solid var(--border); background: var(--bg); border-radius: 999px;
-      padding: 8px 14px; font-family: inherit; font-size: 13px; color: var(--text); outline: none;
-    }
-    .dict-input:focus { border-color: rgba(41, 135, 66, 0.45); }
-    .dict-add {
-      border: none; background: var(--green); color: #fff; border-radius: 999px;
-      padding: 0 16px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    }
+    .dict-input { flex: 1; border: none; background: var(--bg); border-radius: 999px; padding: 9px 14px; font-family: inherit; font-size: 13px; color: var(--text); outline: none; }
+    .dict-add { border: none; background: var(--green); color: #fff; border-radius: 999px; padding: 0 16px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .dict-add:hover { background: var(--green-hover); }
     .dict-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .dict-tag {
-      display: inline-flex; align-items: center; gap: 6px; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px;
-    }
+    .dict-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
     .dict-tag button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
     .dict-tag button:hover { color: var(--red); }
-    .privacy-note {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 14px; font-size: 12px; color: var(--muted); line-height: 1.5;
+    .privacy-note { background: var(--bg); border-radius: 14px; padding: 10px 14px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .tut-step { background: var(--bg); border-radius: 16px; padding: 13px 15px; display: flex; flex-direction: column; gap: 5px; }
+    .tut-step h3 { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .tut-step p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .tut-done-btn {
+      align-self: flex-end; border: none; background: var(--green); color: #ffffff;
+      border-radius: 999px; padding: 9px 22px; font-family: inherit; font-size: 13px;
+      font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(41, 135, 66, 0.28);
     }
+    .tut-done-btn:hover { background: var(--green-hover); }
   </style>
 </head>
 <body>
@@ -266,12 +243,13 @@
       <span>Korektilo</span>
     </div>
     <div class="toolbar">
-      <button id="btn-mode" type="button" class="pill active">Reĝimo: Aŭtomata</button>
+      <button id="btn-mode" type="button" class="pill mode-auto">Reĝimo: Aŭtomata</button>
       <button id="btn-x" type="button" class="pill active">X-sistemo</button>
       <div id="status-pill" class="pill status-pill" title="Nekonektita">
         <span class="status-dot"></span>
         <span id="status-label">Nekonektita</span>
       </div>
+      <button id="btn-tutorial" type="button" class="pill icon-pill" title="Gvidilo" aria-label="Gvidilo">?</button>
       <button id="btn-settings" type="button" class="pill icon-pill" title="Agordoj" aria-label="Agordoj">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"></circle>
@@ -298,12 +276,15 @@
 
   <main class="workspace">
     <section class="card editor-card">
-      <textarea
-        id="editor"
-        class="editor-area"
-        placeholder="Tajpu aŭ algluu Esperantan tekston…"
-        spellcheck="false"
-      ></textarea>
+      <div class="editor-stack">
+        <div id="editor-backdrop" class="editor-backdrop" aria-hidden="true"></div>
+        <textarea
+          id="editor"
+          class="editor-area"
+          placeholder="Tajpu aŭ algluu Esperantan tekston…"
+          spellcheck="false"
+        ></textarea>
+      </div>
       <div class="editor-bottom-bar">
         <span id="word-counter" class="word-counter">0 vortoj</span>
         <button id="btn-copy" type="button" class="copy-icon-btn" title="Kopii tekston" aria-label="Kopii tekston">
@@ -323,6 +304,11 @@
         <span class="panel-title">Sugestoj</span>
         <span id="diag-count" class="panel-count">Preta</span>
       </div>
+      <div class="legend" aria-label="Kolorkodoj">
+        <span class="legend-item"><span class="dot spelling"></span>Ortografio</span>
+        <span class="legend-item"><span class="dot grammar"></span>Gramatiko</span>
+        <span class="legend-item"><span class="dot style"></span>Stilo / Falsa amiko</span>
+      </div>
       <div id="diag-list" class="diag-list">
         <div class="empty-state">
           Komencu tajpi en Esperanto.<br />
@@ -332,6 +318,7 @@
     </aside>
   </main>
 
+  <!-- Agordoj Modal -->
   <div id="settings-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal">
       <div class="modal-head">
@@ -340,10 +327,11 @@
       </div>
 
       <div>
-        <div class="sec-title">Ĝeneralaj kaj Aspektigo</div>
+        <div class="sec-title">Ĝeneralaj kaj Motoro</div>
         <div class="opt-list">
           <label class="opt-row"><input id="opt-autostart" type="checkbox" /> Lanĉi aŭtomate ĉe starto (en la sistempleto)</label>
           <label class="opt-row"><input id="opt-contrast" type="checkbox" /> Reliefigi korektojn (alirebleco por kolorblinduloj)</label>
+          <label class="opt-row"><input id="opt-neural" type="checkbox" /> Neŭra frazanalizo (eksperimenta — pli malrapida sen GPU)</label>
         </div>
       </div>
 
@@ -371,6 +359,38 @@
       <div class="privacy-note">
         <strong>Konfidenceco:</strong> Korektilo prilaboras viajn tekstojn 100% loke sur via komputilo. Neniu teksto estas sendata al ekstera servilo.
       </div>
+    </div>
+  </div>
+
+  <!-- Gvidilo (Interactive Tutorial) Modal -->
+  <div id="tutorial-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="tutorial-title">Bonvenon al Korektilo</h2>
+        <button id="btn-tutorial-close" type="button" class="modal-close" aria-label="Fermi">×</button>
+      </div>
+
+      <div class="tut-step">
+        <h3>1. Kiel funkcias Korektilo?</h3>
+        <p>Korektilo funkcias tute loke sur via komputilo — sen bezoni interreton. Kiam vi fermas ĉi tiun fenestron, Korektilo restas aktiva en la sistempleto (apud la horloĝo) por provizi plenan Esperantan kontroladon al viaj retumilaj etendaĵoj (Chrome kaj Firefox).</p>
+      </div>
+
+      <div class="tut-step">
+        <h3>2. Kolorkodoj de eraroj</h3>
+        <p><strong style="color:#e53935;">Ruĝa</strong> = Ortografia eraro (mistajpaĵo). <strong style="color:#2563eb;">Blua</strong> = Gramatika eraro (akuzativo -n, akordo, verbo). <strong style="color:#d97706;">Oranĝa</strong> = Stila sugesto aŭ falsa amiko.</p>
+      </div>
+
+      <div class="tut-step">
+        <h3>3. Retumiloj (Chrome kaj Firefox) kaj aliaj programoj</h3>
+        <p>Instalu la etendaĵon de Korektilo en Chrome aŭ Firefox por ricevi substrekojn rekte en Gmail, Discord, Reddit, Mastodon kaj retformularoj. Kiam la verda punkto montras <strong>Konektita</strong>, la etendaĵo uzas ĉi tiun lokan motoron. Por <strong>Firefox</strong>, se vi vidas anglajn ruĝajn substrekojn, Korektilo aŭtomate kaŝas ilin kiam Esperanto estas detektita (vi ankaŭ povas malŝalti la anglan literumilon en Firefox). Rimarko: lokaj programoj kiel Windows Notepad uzas propran operaciuman literumilon; por tiaj tekstoj algluu ilin ĉi tien.</p>
+      </div>
+
+      <div class="tut-step">
+        <h3>4. Agordoj kaj Uzantovortaro</h3>
+        <p>Klaku la dentradan ikonon (<strong>Agordoj</strong>) supre por aktivigi/malŝalti erartipojn, redakti vian propran uzantovortaron, aŭ ŝalti aŭtomatan lanĉon ĉe starto. Vi povas reaperigi ĉi tiun gvidilon iam ajn per la butono <strong>?</strong>.</p>
+      </div>
+
+      <button id="btn-tutorial-done" type="button" class="tut-done-btn">Komenci uzi Korektilon</button>
     </div>
   </div>
 

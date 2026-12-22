@@ -36,7 +36,7 @@ async function init(): Promise<void> {
   const connected = Boolean(statusRes?.ok && statusRes.ltConnected);
   statusPill.classList.toggle('connected', connected);
   statusPill.title = connected ? 'Konektita' : 'Nekonektita';
-  statusText.textContent = connected ? '' : 'Nekonektita';
+  statusText.textContent = connected ? 'Konektita' : 'Nekonektita';
 }
 
 for (const btn of modeButtons) {

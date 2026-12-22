@@ -38,6 +38,19 @@ export const CLOSED_WORDS = new Set([
   })(),
 ]);
 
+// 1b. Modern Esperanto & ReVo vocabulary (often missing from older Hunspell dictionaries)
+export const MODERN_REVO_ROOTS = new Set([
+  'ap', 'aplikaĵ', 'ret', 'retej', 'retum', 'retpoŝt', 'retmesaĝ', 'podkast',
+  'poŝtelefon', 'saĝtelefon', 'komputil', 'tekokomputil', 'tabulkomputil',
+  'programar', 'aparatar', 'dosier', 'dosieruj', 'pasvort', 'uzantnom', 'ensalut', 'elsalut',
+  'elŝut', 'alŝut', 'afiŝ', 'ligil', 'etendaĵ', 'servil', 'datum', 'datumbaz',
+  'klavar', 'ekran', 'mus', 'bateri', 'ŝarg', 'vifi', 'bludent', 'sendrat',
+  'mojos', 'krokodil', 'gugl', 'viki', 'meme', 'bitmon', 'blokoĉen', 'algoritm',
+  'kodo', 'kod', 'kript', 'nub', 'profil', 'babilej', 'babil', 'mesaĝil',
+  'tuŝekran', 'klak', 'duobla', 'rulum', 'kopi', 'alglu', 'tonduj', 'sistemplet',
+  'korektil', 'parolsintezil', 'transskribil', 'lingvohelpil', 'vortar', 'gramatik',
+]);
+
 // 2. Official Esperanto prefixes (longest first for greedy matching)
 const PREFIXES = [
   'malantaŭ', 'kontraŭ', 'anstataŭ', 'antaŭ', 'ĉirkaŭ', 'ekster', 'preter', 'inter',
@@ -105,6 +118,7 @@ const NON_COMPOUND_ROOTS = new Set([
  */
 function isValidStem(stem: string, depth = 0, allowClosed = true): boolean {
   if (stem.length < 2) return false;
+  if (MODERN_REVO_ROOTS.has(stem)) return true;
   if (CORE_ROOTS.has(stem) && (allowClosed || !NON_COMPOUND_ROOTS.has(stem))) return true;
   if (allowClosed && CLOSED_WORDS.has(stem)) return true;
   if (depth > 4) return false;

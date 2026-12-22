@@ -78,20 +78,25 @@ function isFiniteVerb(lower: string): boolean {
   return lower.length >= 4 && /(?:as|is|os|us)$/.test(lower);
 }
 
-function isTransitiveVerb(lower: string): boolean {
-  if (!isFiniteVerb(lower)) return false;
-  const stem = lower.slice(0, -2);
-  // Intransitive -iĝ- verbs never take a direct object
+function isInfinitiveVerb(lower: string): boolean {
+  return lower.length >= 3 && lower.endsWith('i') && !PERSONAL_NOM_PRONOUNS.has(lower) && !PREPOSITIONS.has(lower) && lower !== 'ĉi' && lower !== 'pli';
+}
+
+function isTransitiveStem(stem: string): boolean {
   if (stem.endsWith('iĝ')) return false;
-  // Causative -ig- verbs are transitive
   if (stem.endsWith('ig') && stem.length >= 4) return true;
   if (TRANSITIVE_STEMS.has(stem)) return true;
-  // Check common prefixed forms (e.g. re-vid, mal-ferm, kun-port, al-don, el-trov)
   for (const pre of ['re', 'mal', 'ek', 'for', 'kun', 'al', 'el', 'en', 'pri', 'dis', 'mis', 'trans', 'sur', 'sub']) {
     if (stem.startsWith(pre) && TRANSITIVE_STEMS.has(stem.slice(pre.length))) {
       return true;
     }
   }
+  return false;
+}
+
+function isTransitiveVerb(lower: string): boolean {
+  if (isFiniteVerb(lower)) return isTransitiveStem(lower.slice(0, -2));
+  if (isInfinitiveVerb(lower)) return isTransitiveStem(lower.slice(0, -1));
   return false;
 }
 
@@ -164,8 +169,8 @@ function chunkClause(tokens: CToken[]): ClauseChunk[] {
       continue;
     }
 
-    // 2. Finite Verb
-    if (isFiniteVerb(t.lower)) {
+    // 2. Finite Verb or Infinitive Verb (e.g. "volas ricevi viaj mesaĝoj")
+    if (isFiniteVerb(t.lower) || isInfinitiveVerb(t.lower)) {
       chunks.push({ kind: 'VERB', tokens: [t], isTransitive: isTransitiveVerb(t.lower) });
       i += 1;
       continue;
@@ -333,9 +338,11 @@ export function runClauseParser(
     }
 
     // Clause-level transitive verb accusative rules (Rules A & B)
-    if (verbs.length === 1 && verbs[0].chunk.isTransitive && !hasAccusativeAnywhere && !ignoredRules.has('EO_CLAUSE_ACCUSATIVE')) {
-      const verbIdx = verbs[0].idx;
-      const verbText = verbs[0].chunk.tokens[0].text;
+    // Use the LAST verb in a modal+infinitive chain (e.g. "volas ricevi" -> "ricevi")
+    const mainVerbEntry = verbs.length > 0 ? verbs[verbs.length - 1] : null;
+    if (mainVerbEntry && mainVerbEntry.chunk.isTransitive && !hasAccusativeAnywhere && !ignoredRules.has('EO_CLAUSE_ACCUSATIVE')) {
+      const verbIdx = mainVerbEntry.idx;
+      const verbText = mainVerbEntry.chunk.tokens[0].text;
       const npsBefore = chunks.slice(0, verbIdx).filter((c) => c.kind === 'NP' && c.np && !c.np.isAccusative);
       const npsAfter = chunks.slice(verbIdx + 1).filter((c) => c.kind === 'NP' && c.np && !c.np.isAccusative);
 

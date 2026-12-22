@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="eo">
+<head>
+  <base target="_top" />
+  <meta charset="UTF-8" />
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #1c2420;
+      --muted: #7a8680;
+      --green: #298742;
+      --red: #e53935;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --shadow: 0 6px 20px rgba(12, 32, 20, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; }
+    .btn {
+      border: none; background: var(--green); color: #ffffff; border-radius: 999px;
+      padding: 8px 16px; font-family: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; box-shadow: 0 5px 14px rgba(41, 135, 66, 0.28);
+    }
+    .btn:hover { background: #217036; }
+    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--surface); border-radius: 16px; padding: 12px;
+      box-shadow: var(--shadow); border-left: 4px solid var(--blue);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .card.spelling { border-left-color: var(--red); }
+    .card.grammar { border-left-color: var(--blue); }
+    .card.style { border-left-color: var(--amber); }
+    .match { font-weight: 600; font-size: 12.5px; }
+    .msg { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: none; background: var(--bg); color: var(--text); border-radius: 999px;
+      padding: 5px 11px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { background: var(--green); color: #ffffff; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 10px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="brand">Korektilo</span>
+    <button id="btn-scan" class="btn" type="button">Kontroli</button>
+  </div>
+  <div id="status" class="status">Preta por kontroli vian dokumenton.</div>
+  <div id="list" class="list">
+    <div class="empty">Klaku <strong>Kontroli</strong> por analizi la Esperantan tekston en ĉi tiu Google-dokumento.</div>
+  </div>
+
+  <script>
+    const LT_URL = 'http://127.0.0.1:8010/v2/check';
+    const btnScan = document.getElementById('btn-scan');
+    const statusEl = document.getElementById('status');
+    const listEl = document.getElementById('list');
+
+    async function checkParagraph(p) {
+      const body = new URLSearchParams({ text: p.text, language: 'eo' });
+      const res = await fetch(LT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString(),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return (data.matches || []).map((m) => {
+        const matched = p.text.slice(m.offset, m.offset + m.length);
+        let reps = (m.replacements || []).slice(0, 4).map((r) => r.value);
+        const rid = (m.rule && m.rule.id) || '';
+        if (reps.length === 0 && (rid.includes('NAK') || rid.includes('AKUZ')) && /(?:o|oj|a|aj)$/i.test(matched)) {
+          reps = [matched + 'n'];
+        }
+        const issue = (m.rule && m.rule.issueType || '').toLowerCase();
+        const cat = issue === 'misspelling' ? 'spelling' : issue === 'style' ? 'style' : 'grammar';
+        return {
+          paragraphIndex: p.index,
+          offset: m.offset,
+          length: m.length,
+          matched,
+          message: m.message,
+          replacements: reps,
+          category: cat,
+        };
+      });
+    }
+
+    function renderItems(items) {
+      listEl.textContent = '';
+      if (items.length === 0) {
+        statusEl.textContent = 'Neniu eraro trovita.';
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Bonege! Neniu ortografia aŭ gramatika eraro trovita.';
+        listEl.appendChild(empty);
+        return;
+      }
+      statusEl.textContent = items.length + (items.length === 1 ? ' sugesto trovita.' : ' sugestoj trovitaj.');
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'card ' + item.category;
+        const match = document.createElement('div');
+        match.className = 'match';
+        match.textContent = item.matched;
+        const msg = document.createElement('p');
+        msg.className = 'msg';
+        msg.textContent = item.message;
+        card.append(match, msg);
+
+        if (item.replacements.length > 0) {
+          const chips = document.createElement('div');
+          chips.className = 'chips';
+          for (const rep of item.replacements) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'chip';
+            b.textContent = rep;
+            b.addEventListener('click', () => {
+              google.script.run
+                .withSuccessHandler((ok) => {
+                  if (ok) runScan();
+                })
+                .applyCorrectionInDoc(item.paragraphIndex, item.offset, item.length, item.matched, rep);
+            });
+            chips.appendChild(b);
+          }
+          card.appendChild(chips);
+        }
+        listEl.appendChild(card);
+      }
+    }
+
+    function runScan() {
+      statusEl.textContent = 'Kontrolante…';
+      google.script.run
+        .withSuccessHandler(async (paragraphs) => {
+          try {
+            const all = [];
+            for (const p of paragraphs) {
+              const items = await checkParagraph(p);
+              all.push(...items);
+            }
+            renderItems(all);
+          } catch (err) {
+            statusEl.textContent = 'Nekonektita al Korektilo Desktop (127.0.0.1:8010).';
+            listEl.innerHTML = '<div class="empty">Bonvolu lanĉi la programon <strong>Korektilo</strong> sur via komputilo por kontroli Google Docs loke.</div>';
+          }
+        })
+        .getDocumentParagraphs();
+    }
+
+    btnScan.addEventListener('click', runScan);
+    runScan();
+  </script>
+</body>
+</html>

@@ -40,9 +40,59 @@ export function isInputLike(el: EditableElement): el is HTMLTextAreaElement | HT
   return el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 }
 
+const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE']);
+
+interface TextNodeSpan {
+  node: Text;
+  start: number;
+  end: number;
+}
+
+/**
+ * Extracts text AND exact text-node offset ranges from a contenteditable element
+ * using the exact same block-boundary walk so Gmail/Discord/Reddit multi-line
+ * paragraphs never drift out of sync.
+ */
+function collectContentEditableMap(root: HTMLElement): { text: string; nodes: TextNodeSpan[] } {
+  const nodes: TextNodeSpan[] = [];
+  let text = '';
+
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const t = node as Text;
+      const val = t.data;
+      if (val.length > 0) {
+        const start = text.length;
+        text += val;
+        nodes.push({ node: t, start, end: text.length });
+      }
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const el = node as HTMLElement;
+    if (el.tagName === 'BR') {
+      text += '\n';
+      return;
+    }
+    const isBlock = el !== root && BLOCK_TAGS.has(el.tagName);
+    if (isBlock && text.length > 0 && !text.endsWith('\n')) {
+      text += '\n';
+    }
+    for (let child = el.firstChild; child; child = child.nextSibling) {
+      walk(child);
+    }
+    if (isBlock && text.length > 0 && !text.endsWith('\n')) {
+      text += '\n';
+    }
+  };
+
+  walk(root);
+  return { text, nodes };
+}
+
 export function getEditableText(el: EditableElement): string {
   if (isInputLike(el)) return el.value;
-  return el.innerText ?? el.textContent ?? '';
+  return collectContentEditableMap(el).text;
 }
 
 /**
@@ -135,19 +185,7 @@ function measureContentEditableDiagnostics(
   const elRect = el.getBoundingClientRect();
   if (elRect.width === 0 || elRect.height === 0) return [];
 
-  // Map text nodes to their cumulative character offsets
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const nodes: Array<{ node: Text; start: number; end: number }> = [];
-  let offset = 0;
-  let n: Node | null;
-  while ((n = walker.nextNode())) {
-    const t = n as Text;
-    const len = t.data.length;
-    if (len > 0) {
-      nodes.push({ node: t, start: offset, end: offset + len });
-      offset += len;
-    }
-  }
+  const { nodes } = collectContentEditableMap(el);
 
   const out: DiagnosticRect[] = [];
   const range = document.createRange();
@@ -210,20 +248,8 @@ export function applyReplacement(el: EditableElement, diagnostic: Diagnostic, re
     return true;
   }
 
-  // Contenteditable: find the exact Range and use execCommand('insertText') when possible
-  // so rich editors (Draft/Slate/ProseMirror/Gmail) keep undo stack intact
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const nodes: Array<{ node: Text; start: number; end: number }> = [];
-  let offset = 0;
-  let n: Node | null;
-  while ((n = walker.nextNode())) {
-    const t = n as Text;
-    const len = t.data.length;
-    if (len > 0) {
-      nodes.push({ node: t, start: offset, end: offset + len });
-      offset += len;
-    }
-  }
+  // Contenteditable: find the exact Range via unified map and use execCommand('insertText') when possible
+  const { nodes } = collectContentEditableMap(el);
 
   const startEntry = nodes.find((e) => diagnostic.offset >= e.start && diagnostic.offset < e.end);
   const endEntry = nodes.find((e) => diagnostic.offset + diagnostic.length > e.start && diagnostic.offset + diagnostic.length <= e.end);
@@ -298,11 +324,11 @@ export class UnderlineLayer {
         background: #e53935;
       }
       .ko-ul.grammar::after {
-        background: #d97706;
+        background: #2563eb;
       }
       .ko-ul.style::after {
         height: 0;
-        border-bottom: 2px dotted #0d9488;
+        border-bottom: 2px dotted #d97706;
       }
     `;
     this.container = document.createElement('div');

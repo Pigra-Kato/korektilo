@@ -121,3 +121,13 @@ test('Stage 2 clause parser catches missing verb, PP-separated accusative, OSV a
   assert.ok(matches.some((m) => m.startsWith('libro->libron')), `Expected libro->libron in ${JSON.stringify(matches)}`);
   assert.ok(matches.some((m) => m.startsWith('Bazikaj eraroj->Bazikajn erarojn')), `Expected Bazikaj eraroj->Bazikajn erarojn in ${JSON.stringify(matches)}`);
 });
+
+test('accepts modern ReVo words like apo and catches infinitive transitive accusative', async () => {
+  const modern = await checkText('Ĉu la apo funkcias? Kiam mi tajpas, ĝi iomete atendas.', { mode: 'auto', languageToolUrl: null });
+  assert.equal(modern.diagnostics.length, 0, `Unexpected diagnostics for modern Esperanto: ${JSON.stringify(modern.diagnostics)}`);
+
+  const gmail = await checkText('Bonvolu ĉesi paroli kun mi. Mi ne plu volas ricevi viaj mesaĝoj.', { mode: 'auto', languageToolUrl: null });
+  const acc = gmail.diagnostics.find((d) => d.matchedText === 'viaj mesaĝoj');
+  assert.ok(acc, `Expected viaj mesaĝoj to be flagged in ${JSON.stringify(gmail.diagnostics)}`);
+  assert.equal(acc.replacements[0], 'viajn mesaĝojn');
+});

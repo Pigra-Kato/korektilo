@@ -1,4 +1,5 @@
 import type { Diagnostic, DiagnosticCategory } from './types.js';
+import { MODERN_REVO_ROOTS } from './dictionary.js';
 
 export const DEFAULT_LT_URL = 'http://127.0.0.1:8010/v2/check';
 
@@ -129,8 +130,14 @@ export async function checkWithLanguageTool(
       if (category === 'style' && !includeStyle) continue;
 
       const matchedText = text.slice(m.offset, m.offset + m.length);
-      if (category === 'spelling' && userDictionary?.has(matchedText.toLowerCase())) {
-        continue;
+      if (category === 'spelling') {
+        const lowerMatch = matchedText.toLowerCase();
+        if (userDictionary?.has(lowerMatch)) continue;
+        // Accept modern Esperanto / ReVo words even if older Hunspell flags them (e.g. "apo", "retejo", "podkasto")
+        const stripped = lowerMatch.replace(/(?:ojn|ajn|oj|aj|on|an|as|is|os|us|o|a|e|i|u)$/, '');
+        if (MODERN_REVO_ROOTS.has(stripped) || MODERN_REVO_ROOTS.has(lowerMatch)) {
+          continue;
+        }
       }
 
       let replacements = (m.replacements ?? []).slice(0, 5).map((r) => r.value);

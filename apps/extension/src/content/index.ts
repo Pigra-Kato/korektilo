@@ -22,23 +22,39 @@ function isEligibleEditable(target: EventTarget | null): target is EditableEleme
   if (!(target instanceof HTMLElement)) return false;
   if (target.closest('#korektilo-overlay-host, #korektilo-popover-host')) return false;
 
+  const allowSpell =
+    target.dataset.koOrigSpellcheck !== undefined ||
+    target.getAttribute('spellcheck') !== 'false';
+
   if (target instanceof HTMLTextAreaElement) {
-    return !target.readOnly && !target.disabled && target.getAttribute('spellcheck') !== 'false';
+    return !target.readOnly && !target.disabled && allowSpell;
   }
   if (target instanceof HTMLInputElement) {
     const type = (target.type || 'text').toLowerCase();
-    return (
-      ALLOWED_INPUT_TYPES.has(type) &&
-      !target.readOnly &&
-      !target.disabled &&
-      target.getAttribute('spellcheck') !== 'false'
-    );
+    return ALLOWED_INPUT_TYPES.has(type) && !target.readOnly && !target.disabled && allowSpell;
   }
   if (target.isContentEditable) {
-    // Walk up to the root contenteditable host
     return true;
   }
   return false;
+}
+
+function setNativeSpellcheckSuppressed(el: EditableElement, suppress: boolean): void {
+  if (suppress) {
+    if (el.dataset.koOrigSpellcheck === undefined) {
+      el.dataset.koOrigSpellcheck = el.getAttribute('spellcheck') ?? 'unset';
+    }
+    el.spellcheck = false;
+    el.setAttribute('spellcheck', 'false');
+  } else if (el.dataset.koOrigSpellcheck !== undefined) {
+    const orig = el.dataset.koOrigSpellcheck;
+    delete el.dataset.koOrigSpellcheck;
+    if (orig === 'unset') {
+      el.removeAttribute('spellcheck');
+    } else {
+      el.setAttribute('spellcheck', orig);
+    }
+  }
 }
 
 function getEditableRoot(el: HTMLElement): EditableElement {
@@ -121,11 +137,14 @@ async function runCheck(el: EditableElement): Promise<void> {
 
   if (seq !== checkSeq || el !== activeElement) return;
   if (!response?.ok || !response.result || response.result.skipped) {
+    setNativeSpellcheckSuppressed(el, false);
     lastDiagnostics = [];
     overlay?.clear();
     return;
   }
 
+  // Suppress Firefox/Chrome's built-in English red squiggles while Esperanto is active
+  setNativeSpellcheckSuppressed(el, true);
   ensureUi();
   lastDiagnostics = response.result.diagnostics;
   redrawUnderlines();

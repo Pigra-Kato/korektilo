@@ -5,6 +5,8 @@ interface DesktopSettings {
   xSystem: boolean;
   autoStart: boolean;
   highContrast: boolean;
+  enableNeuralGec: boolean;
+  tutorialSeen: boolean;
   rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
@@ -33,12 +35,14 @@ interface KorektiloBridge {
 const bridge = (window as unknown as { korektilo: KorektiloBridge }).korektilo;
 
 const editor = document.getElementById('editor') as HTMLTextAreaElement;
+const backdrop = document.getElementById('editor-backdrop') as HTMLDivElement;
 const wordCounter = document.getElementById('word-counter') as HTMLSpanElement;
 const diagCount = document.getElementById('diag-count') as HTMLSpanElement;
 const diagList = document.getElementById('diag-list') as HTMLDivElement;
 const btnMode = document.getElementById('btn-mode') as HTMLButtonElement;
 const btnX = document.getElementById('btn-x') as HTMLButtonElement;
 const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement;
+const btnTutorial = document.getElementById('btn-tutorial') as HTMLButtonElement;
 const btnCopy = document.getElementById('btn-copy') as HTMLButtonElement;
 const copySvg = document.getElementById('copy-svg') as unknown as SVGElement;
 const checkSvg = document.getElementById('check-svg') as unknown as SVGElement;
@@ -46,11 +50,17 @@ const btnCoffee = document.getElementById('btn-coffee') as HTMLButtonElement;
 const statusPill = document.getElementById('status-pill') as HTMLDivElement;
 const statusLabel = document.getElementById('status-label') as HTMLSpanElement;
 
-// Settings modal elements
+// Modals
 const settingsBackdrop = document.getElementById('settings-backdrop') as HTMLDivElement;
 const btnSettingsClose = document.getElementById('btn-settings-close') as HTMLButtonElement;
+const tutorialBackdrop = document.getElementById('tutorial-backdrop') as HTMLDivElement;
+const btnTutorialClose = document.getElementById('btn-tutorial-close') as HTMLButtonElement;
+const btnTutorialDone = document.getElementById('btn-tutorial-done') as HTMLButtonElement;
+
+// Settings inputs
 const optAutoStart = document.getElementById('opt-autostart') as HTMLInputElement;
 const optContrast = document.getElementById('opt-contrast') as HTMLInputElement;
+const optNeural = document.getElementById('opt-neural') as HTMLInputElement;
 const optIgnUnknown = document.getElementById('opt-ign-unknown') as HTMLInputElement;
 const optIgnCase = document.getElementById('opt-ign-case') as HTMLInputElement;
 const optIgnGrammar = document.getElementById('opt-ign-grammar') as HTMLInputElement;
@@ -66,11 +76,14 @@ let settings: DesktopSettings = {
   xSystem: true,
   autoStart: true,
   highContrast: false,
+  enableNeuralGec: false,
+  tutorialSeen: false,
   rules: {},
   userDictionary: [],
   ignoredRules: [],
 };
 let ltStatus: LtStatus = { running: false, bundled: false, port: 8010 };
+let lastDiagnostics: Diagnostic[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let reqSeq = 0;
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,6 +91,40 @@ let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
 function updateWordCounter(): void {
   const words = editor.value.trim() ? editor.value.trim().split(/\s+/).length : 0;
   wordCounter.textContent = `${words} ${words === 1 ? 'vorto' : 'vortoj'}`;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/** Renders synchronized colored underlines inside the editor backdrop. */
+function renderBackdrop(text: string, diagnostics: Diagnostic[]): void {
+  if (!text || diagnostics.length === 0) {
+    backdrop.textContent = text;
+    return;
+  }
+  const sorted = [...diagnostics].sort((a, b) => a.offset - b.offset);
+  let html = '';
+  let cursor = 0;
+  for (const d of sorted) {
+    if (d.offset < cursor || d.offset >= text.length) continue;
+    const end = Math.min(text.length, d.offset + d.length);
+    if (d.offset > cursor) {
+      html += escapeHtml(text.slice(cursor, d.offset));
+    }
+    html += `<mark class="hl ${d.category}">${escapeHtml(text.slice(d.offset, end))}</mark>`;
+    cursor = end;
+  }
+  if (cursor < text.length) {
+    html += escapeHtml(text.slice(cursor));
+  }
+  // Trailing space keeps line-break scroll height aligned with textarea
+  if (text.endsWith('\n')) html += ' ';
+  backdrop.innerHTML = html;
+  backdrop.scrollTop = editor.scrollTop;
 }
 
 function renderDictionary(): void {
@@ -124,6 +171,7 @@ function renderSettings(): void {
 
   optAutoStart.checked = Boolean(settings.autoStart);
   optContrast.checked = Boolean(settings.highContrast);
+  optNeural.checked = Boolean(settings.enableNeuralGec);
   optIgnUnknown.checked = Boolean(settings.rules?.ignoreUnknownWithoutSuggestions);
   optIgnCase.checked = Boolean(settings.rules?.ignoreCase);
   optIgnGrammar.checked = Boolean(settings.rules?.ignoreGrammar);
@@ -137,7 +185,7 @@ function renderStatus(): void {
   if (ltStatus.running) {
     statusPill.classList.add('lt-ok');
     statusPill.title = 'Konektita';
-    statusLabel.textContent = '';
+    statusLabel.textContent = 'Konektita';
   } else {
     statusPill.classList.remove('lt-ok');
     statusPill.title = 'Nekonektita';
@@ -149,10 +197,12 @@ function applyFix(d: Diagnostic, replacement: string): void {
   const val = editor.value;
   if (val.slice(d.offset, d.offset + d.length) !== d.matchedText) return;
   editor.value = val.slice(0, d.offset) + replacement + val.slice(d.offset + d.length);
-  scheduleCheck(40);
+  scheduleCheck(30);
 }
 
 function renderResult(res: CheckResult): void {
+  lastDiagnostics = res.skipped ? [] : res.diagnostics;
+  renderBackdrop(editor.value, lastDiagnostics);
   diagList.textContent = '';
 
   if (res.skipped) {
@@ -175,11 +225,17 @@ function renderResult(res: CheckResult): void {
     return;
   }
 
-  diagCount.textContent = `${res.diagnostics.length} ${res.diagnostics.length === 1 ? 'sugesto' : 'sugestoj'}`;
+  // Sort by severity: spelling (red) -> grammar (blue) -> style (amber), then by offset
+  const sevRank: Record<string, number> = { spelling: 0, grammar: 1, style: 2 };
+  const sorted = [...res.diagnostics].sort(
+    (a, b) => (sevRank[a.category] ?? 3) - (sevRank[b.category] ?? 3) || a.offset - b.offset,
+  );
 
-  for (const d of res.diagnostics) {
+  diagCount.textContent = `${sorted.length} ${sorted.length === 1 ? 'sugesto' : 'sugestoj'}`;
+
+  for (const d of sorted) {
     const item = document.createElement('div');
-    item.className = 'diag-item';
+    item.className = `diag-item ${d.category}`;
 
     const top = document.createElement('div');
     top.className = 'diag-top';
@@ -254,16 +310,23 @@ async function runCheck(): Promise<void> {
   renderResult(res);
 }
 
-function scheduleCheck(delay = 320): void {
+function scheduleCheck(delay = 280): void {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void runCheck(), delay);
 }
 
+editor.addEventListener('scroll', () => {
+  backdrop.scrollTop = editor.scrollTop;
+});
+
 editor.addEventListener('input', (e) => {
   updateWordCounter();
+  // Immediately keep backdrop text synced while typing (clear stale highlights until next check)
+  backdrop.textContent = editor.value;
+  backdrop.scrollTop = editor.scrollTop;
+
   const ie = e as InputEvent;
   const data = ie.data ?? '';
-  // Check immediately on finishing a word (space, punctuation, newline, or paste)
   if (
     ie.inputType === 'insertFromPaste' ||
     ie.inputType === 'insertLineBreak' ||
@@ -272,8 +335,7 @@ editor.addEventListener('input', (e) => {
   ) {
     scheduleCheck(30);
   } else {
-    // Calm fallback if the user stops typing mid-sentence without a trailing space
-    scheduleCheck(950);
+    scheduleCheck(850);
   }
 });
 
@@ -282,13 +344,13 @@ btnMode.addEventListener('click', async () => {
   const next = order[(order.indexOf(settings.mode) + 1) % order.length];
   settings = await bridge.updateSettings({ mode: next });
   renderSettings();
-  scheduleCheck(50);
+  scheduleCheck(40);
 });
 
 btnX.addEventListener('click', async () => {
   settings = await bridge.updateSettings({ xSystem: !settings.xSystem });
   renderSettings();
-  scheduleCheck(50);
+  scheduleCheck(40);
 });
 
 btnCopy.addEventListener('click', async () => {
@@ -308,11 +370,27 @@ btnCoffee.addEventListener('click', () => {
   void bridge.openExternal('https://parolsintezilo.pigrakato.com/?donate=1');
 });
 
-// Agordoj modal handlers
+// Agordoj modal
 btnSettings.addEventListener('click', () => settingsBackdrop.classList.add('open'));
 btnSettingsClose.addEventListener('click', () => settingsBackdrop.classList.remove('open'));
 settingsBackdrop.addEventListener('click', (e) => {
   if (e.target === settingsBackdrop) settingsBackdrop.classList.remove('open');
+});
+
+// Gvidilo (Tutorial) modal
+function closeTutorial(): void {
+  tutorialBackdrop.classList.remove('open');
+  if (!settings.tutorialSeen) {
+    void bridge.updateSettings({ tutorialSeen: true }).then((s) => {
+      settings = s;
+    });
+  }
+}
+btnTutorial.addEventListener('click', () => tutorialBackdrop.classList.add('open'));
+btnTutorialClose.addEventListener('click', closeTutorial);
+btnTutorialDone.addEventListener('click', closeTutorial);
+tutorialBackdrop.addEventListener('click', (e) => {
+  if (e.target === tutorialBackdrop) closeTutorial();
 });
 
 async function updateRule(patch: Partial<RulePreferences>): Promise<void> {
@@ -328,6 +406,11 @@ optAutoStart.addEventListener('change', async () => {
 optContrast.addEventListener('change', async () => {
   settings = await bridge.updateSettings({ highContrast: optContrast.checked });
   renderSettings();
+});
+optNeural.addEventListener('change', async () => {
+  settings = await bridge.updateSettings({ enableNeuralGec: optNeural.checked });
+  renderSettings();
+  scheduleCheck(40);
 });
 optIgnUnknown.addEventListener('change', () => void updateRule({ ignoreUnknownWithoutSuggestions: optIgnUnknown.checked }));
 optIgnCase.addEventListener('change', () => void updateRule({ ignoreCase: optIgnCase.checked }));
@@ -354,6 +437,9 @@ async function init(): Promise<void> {
   ltStatus = await bridge.getStatus();
   renderSettings();
   renderStatus();
+  if (!settings.tutorialSeen) {
+    tutorialBackdrop.classList.add('open');
+  }
   bridge.onStatusChanged((nextSt) => {
     ltStatus = nextSt;
     renderStatus();

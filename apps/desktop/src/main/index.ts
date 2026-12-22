@@ -25,6 +25,8 @@ interface DesktopSettings {
   xSystem: boolean;
   autoStart: boolean;
   highContrast: boolean;
+  enableNeuralGec: boolean;
+  tutorialSeen: boolean;
   rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
@@ -35,6 +37,8 @@ const DEFAULT_SETTINGS: DesktopSettings = {
   xSystem: true,
   autoStart: true,
   highContrast: false,
+  enableNeuralGec: false,
+  tutorialSeen: false,
   rules: {},
   userDictionary: [],
   ignoredRules: [],
@@ -240,8 +244,14 @@ function setupIpc(): void {
       languageToolTimeoutMs: 2500,
     });
 
-    // Stage 3: Layer optional local quantized ONNX neural GEC suggestions when available
-    if (!res.skipped && !settings.rules?.ignoreGrammar && gecManager.getStatus().available) {
+    // Stage 3: Only run local CPU ONNX neural GEC when explicitly enabled in Agordoj
+    // so typing stays instant (< 10ms) on machines without a dedicated GPU
+    if (
+      settings.enableNeuralGec &&
+      !res.skipped &&
+      !settings.rules?.ignoreGrammar &&
+      gecManager.getStatus().available
+    ) {
       try {
         const neuralDiags = await gecManager.checkText(text);
         if (neuralDiags.length > 0) {
