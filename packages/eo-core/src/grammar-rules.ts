@@ -29,7 +29,7 @@ const MODAL_VERBS = new Set([
   'bezonas', 'bezonis', 'bezonos',
 ]);
 
-// High-confidence transitive verbs (for catching obvious missing -n on bare pronouns)
+// High-confidence transitive verbs (for catching obvious missing -n on direct objects)
 const TRANSITIVE_VERBS = new Set([
   'amas', 'amis', 'amos', 'amus',
   'vidas', 'vidis', 'vidos', 'vidus',
@@ -51,6 +51,22 @@ const TRANSITIVE_VERBS = new Set([
   'renkontas', 'renkontis', 'renkontos',
   'atendas', 'atendis', 'atendos',
   'ŝatas', 'ŝatis', 'ŝatos', 'ŝatus',
+  'testas', 'testis', 'testos',
+  'uzas', 'uzis', 'uzos',
+  'faras', 'faris', 'faros',
+  'prenas', 'prenis', 'prenos',
+  'donas', 'donis', 'donos',
+  'sendas', 'sendis', 'sendos',
+  'montras', 'montris', 'montros',
+  'lernas', 'lernis', 'lernos',
+  'instruas', 'instruis', 'instruos',
+  'korektas', 'korektis', 'korektos',
+  'bezonas', 'bezonis', 'bezonos',
+  'volas', 'volis', 'volos',
+  'scias', 'sciis', 'scios',
+  'kreas', 'kreis', 'kreos',
+  'kontrolas', 'kontrolis', 'kontrolos',
+  'rekonas', 'rekonis', 'rekonos',
 ]);
 
 const NOM_PRONOUN_TO_ACC: Record<string, string> = {
@@ -371,27 +387,68 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
       });
     }
 
-    // 2e. High-confidence transitive verb + bare nominative pronoun ("mi amas vi" -> "mi amas vin")
+    // 2e. High-confidence transitive verb + missing accusative (-n) on pronoun or direct-object noun
     if (
       TRANSITIVE_VERBS.has(cur.lower) &&
       next &&
-      isSimpleGap(segmentText, cur, next) &&
-      NOM_PRONOUN_TO_ACC[next.lower] &&
-      !params.ignoredRules.has('EO_MISSING_ACCUSATIVE_PRONOUN')
+      isSimpleGap(segmentText, cur, next)
     ) {
-      const fix = matchCase(next.text, NOM_PRONOUN_TO_ACC[next.lower]);
-      diagnostics.push({
-        ruleId: 'EO_MISSING_ACCUSATIVE_PRONOUN',
-        category: 'grammar',
-        offset: baseOffset + next.offset,
-        length: next.length,
-        title: 'Mankas akuzativo (-n)',
-        message: `La rekta objekto post "${cur.text}" bezonas akuzativon: "${fix}".`,
-        detail: `Direct objects in Esperanto take -n ("${cur.text} ${fix}").`,
-        replacements: [fix],
-        matchedText: next.text,
-        source: 'local',
-      });
+      if (NOM_PRONOUN_TO_ACC[next.lower] && !params.ignoredRules.has('EO_MISSING_ACCUSATIVE_PRONOUN')) {
+        const fix = matchCase(next.text, NOM_PRONOUN_TO_ACC[next.lower]);
+        diagnostics.push({
+          ruleId: 'EO_MISSING_ACCUSATIVE_PRONOUN',
+          category: 'grammar',
+          offset: baseOffset + next.offset,
+          length: next.length,
+          title: 'Mankas akuzativo (-n)',
+          message: `La rekta objekto post "${cur.text}" bezonas akuzativon: "${fix}".`,
+          detail: `Direct objects in Esperanto take -n ("${cur.text} ${fix}").`,
+          replacements: [fix],
+          matchedText: next.text,
+          source: 'local',
+        });
+      } else if (
+        !params.ignoredRules.has('EO_MISSING_ACCUSATIVE') &&
+        next.lower === 'la' &&
+        next2 &&
+        isSimpleGap(segmentText, next, next2) &&
+        isNoun(next2.lower) &&
+        !next2.lower.endsWith('n')
+      ) {
+        const fix = next2.text + 'n';
+        diagnostics.push({
+          ruleId: 'EO_MISSING_ACCUSATIVE',
+          category: 'grammar',
+          offset: baseOffset + next2.offset,
+          length: next2.length,
+          title: 'Mankas akuzativo (-n)',
+          message: `La rekta objekto post "${cur.text} la" bezonas akuzativon: "${fix}".`,
+          detail: `Direct objects take -n: "${cur.text} la ${fix}".`,
+          replacements: [fix],
+          matchedText: next2.text,
+          source: 'local',
+        });
+      } else if (
+        !params.ignoredRules.has('EO_MISSING_ACCUSATIVE') &&
+        isNoun(next.lower) &&
+        !next.lower.endsWith('n') &&
+        // Avoid flagging inverted VSO subject (when preceded by no subject at sentence start)
+        !cur.isSentenceStart
+      ) {
+        const fix = next.text + 'n';
+        diagnostics.push({
+          ruleId: 'EO_MISSING_ACCUSATIVE',
+          category: 'grammar',
+          offset: baseOffset + next.offset,
+          length: next.length,
+          title: 'Mankas akuzativo (-n)',
+          message: `La rekta objekto post "${cur.text}" bezonas akuzativon: "${fix}".`,
+          detail: `Direct objects take -n: "${cur.text} ${fix}".`,
+          replacements: [fix],
+          matchedText: next.text,
+          source: 'local',
+        });
+      }
     }
 
     // 2f. Adjective + Noun agreement (-j plural & -n accusative)

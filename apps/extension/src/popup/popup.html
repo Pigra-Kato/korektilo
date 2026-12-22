@@ -56,6 +56,11 @@
       font-size: 13px;
       font-weight: 700;
     }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -81,6 +86,19 @@
     .status-pill.connected .status-dot {
       background: var(--green);
     }
+    .lang-btn {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .lang-btn:hover { color: var(--text); border-color: rgba(41, 135, 66, 0.3); }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -206,15 +224,18 @@
         <span class="brand-dot" aria-hidden="true">K</span>
         <span>Korektilo</span>
       </div>
-      <div id="status-pill" class="status-pill" title="Loka LanguageTool-servilo ĉe localhost:8010">
-        <span class="status-dot"></span>
-        <span id="status-text">Loka motoro</span>
+      <div class="top-right">
+        <div id="status-pill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">Baza motoro</span>
+        </div>
+        <button id="lang-btn" class="lang-btn" type="button" title="Esperanto / English">EO</button>
       </div>
     </div>
 
     <div class="card">
       <div>
-        <div class="section-label">Reĝimo</div>
+        <div id="mode-label" class="section-label">Reĝimo</div>
         <div class="segmented" role="radiogroup" aria-label="Reĝimo">
           <button type="button" class="seg-btn" data-mode="auto">Aŭtomata</button>
           <button type="button" class="seg-btn" data-mode="on">Ĉiam</button>
@@ -224,7 +245,7 @@
 
       <label class="row" style="cursor: pointer;">
         <div>
-          <div class="row-title">X-sistemo</div>
+          <div id="x-title" class="row-title">X-sistemo</div>
           <div class="row-sub">cx, gx, hx, jx, sx, ux</div>
         </div>
         <span class="switch">
@@ -232,21 +253,10 @@
           <span class="slider"></span>
         </span>
       </label>
-
-      <label class="row" style="cursor: pointer;">
-        <div>
-          <div class="row-title">Falsaj amikoj</div>
-          <div class="row-sub">Stilaj kaj pedagogiaj konsiloj</div>
-        </div>
-        <span class="switch">
-          <input id="toggle-style" type="checkbox" />
-          <span class="slider"></span>
-        </span>
-      </label>
     </div>
 
     <div class="footer">
-      <span>Senkosta • Pigra Kato</span>
+      <span id="footer-brand">Senkosta • Pigra Kato</span>
       <a href="https://pigrakato.com" target="_blank" rel="noopener noreferrer">pigrakato.com</a>
     </div>
   </div>

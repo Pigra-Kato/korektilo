@@ -37,14 +37,13 @@ export class LanguageToolManager {
 
     const resourcesRoot = this.resolveResourcesRoot();
     const ltLibsDir = path.join(resourcesRoot, 'lt', 'libs');
-    const configPath = path.join(resourcesRoot, 'lt', 'server.properties');
 
     if (!fs.existsSync(ltLibsDir)) {
       this.status = {
         running: false,
         bundled: false,
         port: 8010,
-        error: 'Bundled LanguageTool JARs not found; using built-in local engine.',
+        error: 'Bundled engine JARs not found; using built-in local engine.',
       };
       return this.status;
     }
@@ -66,16 +65,10 @@ export class LanguageToolManager {
       '-Xmx384m',
       '-cp',
       classpath,
-      'org.languagetool.server.HTTPServer',
+      'KorektiloServer',
       '--port',
       '8010',
-      '--allow-origin',
-      '*',
     ];
-
-    if (fs.existsSync(configPath)) {
-      args.push('--config', configPath);
-    }
 
     try {
       const child = spawn(javaBin, args, {

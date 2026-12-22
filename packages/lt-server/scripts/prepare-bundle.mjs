@@ -8,6 +8,7 @@ const pkgRoot = path.resolve(__dirname, '..');
 const desktopResources = path.resolve(pkgRoot, '../../apps/desktop/resources');
 const ltDir = path.join(desktopResources, 'lt');
 const ltLibsDir = path.join(ltDir, 'libs');
+const classesDir = path.join(pkgRoot, 'build-classes');
 const jreDir = path.join(desktopResources, 'jre');
 
 const skipJre = process.argv.includes('--skip-jre');
@@ -24,9 +25,11 @@ function run(cmd, args, cwd = pkgRoot) {
 
 if (!skipLt) {
   fs.rmSync(ltDir, { recursive: true, force: true });
+  fs.rmSync(classesDir, { recursive: true, force: true });
   fs.mkdirSync(ltLibsDir, { recursive: true });
+  fs.mkdirSync(classesDir, { recursive: true });
 
-  // Pull languagetool-server + language-eo + dependencies from Maven Central
+  // 1. Pull Esperanto-only language-eo + core dependencies from Maven Central
   run('mvn', [
     '-B',
     '-q',
@@ -34,37 +37,39 @@ if (!skipLt) {
     `-DoutputDirectory=${ltLibsDir}`,
   ]);
 
-  // Write minimal local-only LanguageTool server properties
-  fs.writeFileSync(
-    path.join(ltDir, 'server.properties'),
-    [
-      'maxTextLength=50000',
-      'maxCheckTimeMillis=5000',
-      'maxCheckThreads=4',
-      'cacheSize=500',
-      'cacheTTLSeconds=300',
-    ].join('\n') + '\n',
-  );
-  console.log(`Assembled Esperanto LanguageTool server JARs in ${ltLibsDir}`);
+  // 2. Compile our lightweight Esperanto-only KorektiloServer.java
+  const cp = path.join(ltLibsDir, '*');
+  run('javac', [
+    '-encoding', 'UTF-8',
+    '-cp', cp,
+    '-d', classesDir,
+    path.join(pkgRoot, 'src', 'KorektiloServer.java'),
+  ]);
+
+  // 3. Package KorektiloServer.class into libs/korektilo-server.jar
+  run('jar', [
+    'cf',
+    path.join(ltLibsDir, 'korektilo-server.jar'),
+    '-C',
+    classesDir,
+    '.',
+  ]);
+  fs.rmSync(classesDir, { recursive: true, force: true });
+
+  console.log(`Assembled Esperanto KorektiloServer + language-eo JARs in ${ltLibsDir}`);
 }
 
 if (!skipJre) {
   fs.rmSync(jreDir, { recursive: true, force: true });
   fs.mkdirSync(desktopResources, { recursive: true });
 
-  // Build a minimal, self-contained JRE (~45–60 MB) with jlink so end users need neither Java nor Docker
   const modules = [
     'java.base',
     'java.logging',
     'java.xml',
-    'java.naming',
-    'java.sql',
-    'java.management',
     'java.desktop',
-    'java.net.http',
     'jdk.httpserver',
     'jdk.unsupported',
-    'jdk.crypto.ec',
   ].join(',');
 
   run('jlink', [

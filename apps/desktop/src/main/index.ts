@@ -2,11 +2,9 @@ import {
   app,
   BrowserWindow,
   clipboard,
-  globalShortcut,
   ipcMain,
   Menu,
   nativeImage,
-  screen,
   shell,
   Tray,
 } from 'electron';
@@ -20,10 +18,13 @@ import {
 } from '@korektilo/eo-core';
 import { LanguageToolManager } from './lt-manager.js';
 
+export type UiLang = 'eo' | 'en';
+
 interface DesktopSettings {
   mode: CheckMode;
   xSystem: boolean;
-  includeStyle: boolean;
+  uiLang: UiLang;
+  autoStart: boolean;
   userDictionary: string[];
   ignoredRules: string[];
 }
@@ -31,13 +32,13 @@ interface DesktopSettings {
 const DEFAULT_SETTINGS: DesktopSettings = {
   mode: 'auto',
   xSystem: true,
-  includeStyle: true,
+  uiLang: 'eo',
+  autoStart: true,
   userDictionary: [],
   ignoredRules: [],
 };
 
 let mainWindow: BrowserWindow | null = null;
-let quickWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 const ltManager = new LanguageToolManager();
@@ -70,6 +71,19 @@ function saveSettings(next: DesktopSettings): void {
   }
 }
 
+function syncAutoStart(enabled: boolean): void {
+  try {
+    if (app.isPackaged) {
+      app.setLoginItemSettings({
+        openAtLogin: enabled,
+        args: ['--hidden'],
+      });
+    }
+  } catch {
+    // Non-fatal on unsupported Linux desktops
+  }
+}
+
 function getAppIcon() {
   const iconPath = path.resolve(__dirname, '../assets/icon.png');
   if (fs.existsSync(iconPath)) {
@@ -78,12 +92,13 @@ function getAppIcon() {
   return nativeImage.createEmpty();
 }
 
-function createMainWindow(): BrowserWindow {
+function createMainWindow(startHidden = false): BrowserWindow {
   const win = new BrowserWindow({
     width: 960,
-    height: 660,
+    height: 640,
     minWidth: 680,
-    minHeight: 500,
+    minHeight: 480,
+    show: !startHidden,
     title: 'Korektilo',
     backgroundColor: '#f6f8f7',
     icon: getAppIcon(),
@@ -98,7 +113,7 @@ function createMainWindow(): BrowserWindow {
 
   void win.loadFile(path.resolve(__dirname, '../renderer/index.html'));
 
-  // Minimize to system tray on close so localhost:8010 stays alive for the browser extension
+  // Minimize to system tray on close so the local engine stays connected for Chrome & Firefox
   win.on('close', (e) => {
     if (!isQuitting) {
       e.preventDefault();
@@ -111,75 +126,42 @@ function createMainWindow(): BrowserWindow {
 
 function showEditor(): void {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    mainWindow = createMainWindow();
+    mainWindow = createMainWindow(false);
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
 }
 
-function openQuickPopup(): void {
-  const clipText = clipboard.readText().trim();
-  const cursor = screen.getCursorScreenPoint();
-  const display = screen.getDisplayNearestPoint(cursor);
-  const { workArea } = display;
-  const width = 460;
-  const height = 420;
-  const x = Math.max(workArea.x + 12, Math.min(cursor.x - width / 2, workArea.x + workArea.width - width - 12));
-  const y = Math.max(workArea.y + 12, Math.min(cursor.y + 16, workArea.y + workArea.height - height - 12));
-
-  if (!quickWindow || quickWindow.isDestroyed()) {
-    quickWindow = new BrowserWindow({
-      width,
-      height,
-      x: Math.round(x),
-      y: Math.round(y),
-      frame: false,
-      resizable: true,
-      alwaysOnTop: true,
-      skipTaskbar: true,
-      backgroundColor: '#f6f8f7',
-      webPreferences: {
-        preload: path.resolve(__dirname, '../preload/index.js'),
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-    void quickWindow.loadFile(path.resolve(__dirname, '../renderer/quick.html'));
-    quickWindow.on('blur', () => {
-      if (quickWindow && !quickWindow.isDestroyed()) {
-        quickWindow.hide();
-      }
-    });
-    quickWindow.webContents.once('did-finish-load', () => {
-      quickWindow?.webContents.send('quick:text', clipText);
-    });
-  } else {
-    quickWindow.setPosition(Math.round(x), Math.round(y));
-    quickWindow.show();
-    quickWindow.focus();
-    quickWindow.webContents.send('quick:text', clipText);
-  }
-}
-
 function updateTrayMenu(): void {
   if (!tray) return;
+  const settings = loadSettings();
+  const isEn = settings.uiLang === 'en';
   const st = ltManager.getStatus();
   const statusLabel = st.running
-    ? 'LanguageTool aktiva (localhost:8010)'
-    : 'Loka motoro (LanguageTool malŝaltita)';
+    ? isEn ? 'Status: Connected' : 'Stato: Konektita'
+    : isEn ? 'Status: Basic mode' : 'Stato: Baza motoro';
 
   const menu = Menu.buildFromTemplate([
     { label: 'Korektilo', enabled: false },
     { label: statusLabel, enabled: false },
     { type: 'separator' },
-    { label: 'Malfermi redaktilon', click: () => showEditor() },
-    { label: 'Kontroli tondujon (Ctrl+Shift+E)', click: () => openQuickPopup() },
+    { label: isEn ? 'Open Korektilo' : 'Malfermi Korektilon', click: () => showEditor() },
+    {
+      label: isEn ? 'Start automatically at login' : 'Lanĉi aŭtomate ĉe starto',
+      type: 'checkbox',
+      checked: settings.autoStart,
+      click: (item) => {
+        const updated = { ...loadSettings(), autoStart: item.checked };
+        saveSettings(updated);
+        syncAutoStart(updated.autoStart);
+        mainWindow?.webContents.send('settings:changed', updated);
+      },
+    },
     { type: 'separator' },
     { label: 'pigrakato.com', click: () => void shell.openExternal('https://pigrakato.com') },
     {
-      label: 'Eliri',
+      label: isEn ? 'Quit' : 'Eliri',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -203,6 +185,10 @@ function setupIpc(): void {
   ipcMain.handle('korektilo:updateSettings', (_e, patch: Partial<DesktopSettings>) => {
     const updated = { ...loadSettings(), ...patch };
     saveSettings(updated);
+    if (patch.autoStart !== undefined) {
+      syncAutoStart(updated.autoStart);
+    }
+    updateTrayMenu();
     return updated;
   });
 
@@ -232,7 +218,7 @@ function setupIpc(): void {
     return checkText(text, {
       mode: settings.mode,
       xSystem: settings.xSystem,
-      includeStyle: settings.includeStyle,
+      includeStyle: true,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
       languageToolUrl: DEFAULT_LT_URL,
@@ -243,10 +229,6 @@ function setupIpc(): void {
   ipcMain.handle('korektilo:copy', (_e, text: string) => {
     clipboard.writeText(text);
     return true;
-  });
-
-  ipcMain.handle('korektilo:closeQuick', () => {
-    quickWindow?.hide();
   });
 
   ipcMain.handle('korektilo:openExternal', (_e, url: string) => {
@@ -264,16 +246,16 @@ if (!gotLock) {
   app.on('second-instance', () => showEditor());
 
   void app.whenReady().then(async () => {
+    const settings = loadSettings();
+    syncAutoStart(settings.autoStart);
+
     setupIpc();
     setupTray();
-    mainWindow = createMainWindow();
 
-    // Global hotkey to check clipboard/selected text from any native app
-    globalShortcut.register('CommandOrControl+Shift+E', () => {
-      openQuickPopup();
-    });
+    const startHidden = process.argv.includes('--hidden');
+    mainWindow = createMainWindow(startHidden);
 
-    // Boot bundled LanguageTool Esperanto server in the background
+    // Boot bundled Esperanto engine in the background
     void ltManager.start().then(() => {
       updateTrayMenu();
       mainWindow?.webContents.send('status:changed', ltManager.getStatus());
@@ -282,7 +264,6 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     isQuitting = true;
-    globalShortcut.unregisterAll();
     ltManager.stop();
   });
 

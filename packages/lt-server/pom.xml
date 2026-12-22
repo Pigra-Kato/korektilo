@@ -12,20 +12,7 @@
   </properties>
 
   <dependencies>
-    <!-- LanguageTool HTTP Server without bundling all 30+ languages -->
-    <dependency>
-      <groupId>org.languagetool</groupId>
-      <artifactId>languagetool-server</artifactId>
-      <version>${languagetool.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>org.languagetool</groupId>
-          <artifactId>language-all</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-
-    <!-- Esperanto language module (languagetool-org/languagetool -> languagetool-language-modules/eo) -->
+    <!-- Esperanto language module only (languagetool-org/languagetool -> languagetool-language-modules/eo) -->
     <dependency>
       <groupId>org.languagetool</groupId>
       <artifactId>language-eo</artifactId>

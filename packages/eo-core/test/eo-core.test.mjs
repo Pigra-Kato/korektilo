@@ -79,3 +79,18 @@ test('grammar rules catch accusative, agreement, copula, and modal errors', asyn
   assert.ok(ids.has('EO_AGREEMENT'), 'Should catch adjective-noun agreement');
   assert.ok(ids.has('EO_MISSING_ACCUSATIVE_PRONOUN'), 'Should catch missing -n on pronoun');
 });
+
+test('catches missing accusative on direct object nouns and suggests real Esperanto words for korektil', async () => {
+  const text = 'Mi testas la kapablo de la korektil. Ĉu vi vidas eraroj?';
+  const res = await checkText(text, { mode: 'auto', languageToolUrl: null });
+  const byMatch = new Map(res.diagnostics.map((d) => [d.matchedText, d]));
+
+  assert.equal(byMatch.get('kapablo')?.replacements[0], 'kapablon');
+  assert.equal(byMatch.get('eraroj')?.replacements[0], 'erarojn');
+
+  const korektil = byMatch.get('korektil');
+  assert.ok(korektil, 'Should flag korektil');
+  assert.equal(korektil.replacements[0], 'korektilo');
+  assert.ok(!korektil.replacements.includes('korektia'), 'Must not suggest nonsense korektia');
+  assert.ok(!korektil.replacements.includes('korektie'), 'Must not suggest nonsense korektie');
+});

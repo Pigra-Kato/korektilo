@@ -136,6 +136,7 @@ async function buildTarget(outDir, manifestFile) {
 
   fs.copyFileSync(path.join(root, manifestFile), path.join(outDir, 'manifest.json'));
   fs.copyFileSync(path.join(root, 'src', 'popup', 'popup.html'), path.join(outDir, 'popup.html'));
+  fs.cpSync(path.join(root, '_locales'), path.join(outDir, '_locales'), { recursive: true });
 
   for (const size of [16, 48, 128]) {
     fs.writeFileSync(path.join(outDir, 'icons', `icon-${size}.png`), generateIconPng(size));

@@ -83,7 +83,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     const result = await checkText(msg.text, {
       mode: settings.mode,
       xSystem: settings.xSystem,
-      includeStyle: settings.includeStyle,
+      includeStyle: true,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
       languageToolUrl: DEFAULT_LT_URL,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korektilo — Esperanta Ortografia kaj Gramatika Kontrolilo</title>
+  <title>Korektilo — Esperanta ortografia kaj gramatika kontrolilo</title>
   <style>
     :root {
       --bg: #f6f8f7;
@@ -34,7 +34,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       padding: 16px 22px 10px;
       flex-wrap: wrap;
     }
@@ -83,7 +83,7 @@
       color: var(--text);
       box-shadow: var(--shadow-sm);
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
     }
     .pill:hover {
       border-color: rgba(41, 135, 66, 0.35);
@@ -106,6 +106,39 @@
     }
     .pill.lt-ok .status-dot {
       background: var(--green);
+    }
+    /* Animated coffee button matching pigrakato.com / Parolsintezilo */
+    @keyframes steam-rise {
+      0% { opacity: 0; transform: translateY(1px); }
+      15% { opacity: 0.8; }
+      45% { opacity: 0.2; transform: translateY(-3.2px); }
+      50%, 100% { opacity: 0; transform: translateY(-3.5px); }
+    }
+    .steam-pair-1 { animation: steam-rise 6.0s linear infinite; }
+    .steam-pair-2 { animation: steam-rise 6.0s linear -3.0s infinite; }
+    .bmc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      white-space: nowrap;
+    }
+    .bmc-btn:hover {
+      transform: translateY(-1px);
+      color: var(--green);
+      border-color: rgba(41, 135, 66, 0.28);
+      box-shadow: 0 8px 22px rgba(12, 32, 20, 0.11);
     }
     .workspace {
       flex: 1;
@@ -130,6 +163,12 @@
       flex-direction: column;
       min-height: 0;
     }
+    /* Editor card: word counter & copy icon live inside the textbox with blended whitespace */
+    .editor-card {
+      position: relative;
+      padding: 0;
+      overflow: hidden;
+    }
     .editor-area {
       flex: 1;
       width: 100%;
@@ -141,50 +180,55 @@
       line-height: 1.65;
       color: var(--text);
       background: transparent;
-      min-height: 280px;
+      padding: 20px 22px 62px 22px;
+      min-height: 300px;
     }
     .editor-area::placeholder {
       color: var(--muted);
     }
-    .editor-foot {
+    .editor-bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54px;
+      padding: 14px 18px 12px 22px;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 10px;
-      padding-top: 12px;
-      margin-top: 10px;
-      border-top: 1px solid var(--border);
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 42%, #ffffff 78%);
+      pointer-events: none;
+    }
+    .word-counter {
       font-size: 12px;
+      font-weight: 500;
       color: var(--muted);
+      pointer-events: none;
+      user-select: none;
     }
-    .btn-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn {
-      appearance: none;
+    .copy-icon-btn {
+      pointer-events: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--bg);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 6px 13px;
-      border-radius: 999px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
     }
-    .btn:hover {
-      background: #e9efec;
+    .copy-icon-btn:hover {
+      background: #eaf1ed;
+      color: var(--text);
+      border-color: rgba(41, 135, 66, 0.25);
     }
-    .btn-primary {
-      background: var(--green);
-      color: #ffffff;
-      border-color: var(--green);
-    }
-    .btn-primary:hover {
-      background: var(--green-hover);
+    .copy-icon-btn.copied {
+      background: rgba(41, 135, 66, 0.12);
+      color: var(--green);
+      border-color: rgba(41, 135, 66, 0.35);
     }
     .panel-head {
       display: flex;
@@ -318,41 +362,61 @@
     <div class="toolbar">
       <button id="btn-mode" type="button" class="pill active">Aŭtomata</button>
       <button id="btn-x" type="button" class="pill active">X-sistemo</button>
-      <button id="btn-style" type="button" class="pill active">Falsaj amikoj</button>
-      <div id="status-pill" class="pill" title="Loka LanguageTool-servilo ĉe http://localhost:8010">
+      <button id="btn-autostart" type="button" class="pill active">Aŭtomata lanĉo</button>
+      <div id="status-pill" class="pill">
         <span class="status-dot"></span>
-        <span id="status-label">Loka motoro</span>
+        <span id="status-label">Baza motoro</span>
       </div>
-      <button id="btn-donate" type="button" class="pill">Subteni</button>
+      <button id="btn-lang" type="button" class="pill">EO</button>
+      <button id="btn-coffee" type="button" class="bmc-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+          <g class="steam-pair-1">
+            <path d="M7.5 6 C6.5 4.2, 8.5 2.8, 7.5 1" stroke-width="1.6"/>
+            <path d="M12 6 C11 4.2, 13 2.8, 12 1" stroke-width="1.6"/>
+          </g>
+          <g class="steam-pair-2">
+            <path d="M7.5 6 C6.5 4.2, 8.5 2.8, 7.5 1" stroke-width="1.6"/>
+            <path d="M12 6 C11 4.2, 13 2.8, 12 1" stroke-width="1.6"/>
+          </g>
+        </svg>
+        <span id="coffee-label">Aĉetu por mi kafon</span>
+      </button>
     </div>
   </header>
 
   <main class="workspace">
-    <section class="card">
+    <section class="card editor-card">
       <textarea
         id="editor"
         class="editor-area"
-        placeholder="Tajpu aŭ algluu Esperantan tekston ĉi tie…&#10;&#10;Ekzemple: Saluton! Mi povas faras tion kun amikon, kaj mi amas vi."
+        placeholder="Tajpu aŭ algluu Esperantan tekston…"
         spellcheck="false"
       ></textarea>
-      <div class="editor-foot">
-        <span id="stats">0 vortoj • Mallongigo: Ctrl+Shift+E</span>
-        <div class="btn-row">
-          <button id="btn-clear" type="button" class="btn">Forigi</button>
-          <button id="btn-copy" type="button" class="btn btn-primary">Kopii</button>
-        </div>
+      <div class="editor-bottom-bar">
+        <span id="word-counter" class="word-counter">0 vortoj</span>
+        <button id="btn-copy" type="button" class="copy-icon-btn" title="Kopii" aria-label="Kopii">
+          <svg id="copy-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <svg id="check-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
       </div>
     </section>
 
     <aside class="card">
       <div class="panel-head">
-        <span class="panel-title">Sugestoj</span>
+        <span id="panel-title" class="panel-title">Sugestoj</span>
         <span id="diag-count" class="panel-count">Preta</span>
       </div>
       <div id="diag-list" class="diag-list">
-        <div class="empty-state">
+        <div id="empty-default" class="empty-state">
           Komencu tajpi en Esperanto.<br />
-          Anglaj aŭ alilingvaj frazoj estas aŭtomate preterpasataj.
+          Alilingvaj frazoj estas aŭtomate preterpasataj.
         </div>
       </div>
     </aside>

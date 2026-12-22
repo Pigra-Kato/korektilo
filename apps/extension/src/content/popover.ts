@@ -176,7 +176,7 @@ export class FixPopover {
 
     const eng = document.createElement('span');
     eng.className = 'ko-engine';
-    eng.textContent = d.source === 'languagetool' ? 'LanguageTool' : 'Korektilo';
+    eng.textContent = d.source === 'languagetool' ? 'Konektita' : 'Korektilo';
 
     head.append(badge, eng);
     this.card.appendChild(head);

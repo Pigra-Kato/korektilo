@@ -1,9 +1,11 @@
 import type { CheckMode, CheckResult, Diagnostic } from '@korektilo/eo-core';
 
+export type UiLang = 'eo' | 'en';
+
 export interface ExtensionSettings {
   mode: CheckMode;
   xSystem: boolean;
-  includeStyle: boolean;
+  uiLang: UiLang;
   userDictionary: string[];
   ignoredRules: string[];
 }
@@ -11,7 +13,7 @@ export interface ExtensionSettings {
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   mode: 'auto',
   xSystem: true,
-  includeStyle: true,
+  uiLang: 'eo',
   userDictionary: [],
   ignoredRules: [],
 };

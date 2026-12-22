@@ -104,7 +104,6 @@ await Promise.all([
   esbuild.build({
     entryPoints: [
       path.join(root, 'src', 'renderer', 'editor.ts'),
-      path.join(root, 'src', 'renderer', 'quick.ts'),
     ],
     bundle: true,
     platform: 'browser',
@@ -115,7 +114,6 @@ await Promise.all([
 ]);
 
 fs.copyFileSync(path.join(root, 'src', 'renderer', 'index.html'), path.join(dist, 'renderer', 'index.html'));
-fs.copyFileSync(path.join(root, 'src', 'renderer', 'quick.html'), path.join(dist, 'renderer', 'quick.html'));
 fs.writeFileSync(path.join(dist, 'assets', 'icon.png'), generateIconPng(256));
 
 console.log('Built Korektilo desktop app in apps/desktop/dist');

@@ -8,12 +8,11 @@ contextBridge.exposeInMainWorld('korektilo', {
   getStatus: () => ipcRenderer.invoke('korektilo:getStatus'),
   check: (text: string) => ipcRenderer.invoke('korektilo:check', text),
   copy: (text: string) => ipcRenderer.invoke('korektilo:copy', text),
-  closeQuick: () => ipcRenderer.invoke('korektilo:closeQuick'),
   openExternal: (url: string) => ipcRenderer.invoke('korektilo:openExternal', url),
   onStatusChanged: (cb: (status: unknown) => void) => {
     ipcRenderer.on('status:changed', (_e, status) => cb(status));
   },
-  onQuickText: (cb: (text: string) => void) => {
-    ipcRenderer.on('quick:text', (_e, text: string) => cb(text));
+  onSettingsChanged: (cb: (settings: unknown) => void) => {
+    ipcRenderer.on('settings:changed', (_e, settings) => cb(settings));
   },
 });

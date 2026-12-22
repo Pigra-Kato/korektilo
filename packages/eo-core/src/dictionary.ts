@@ -91,20 +91,29 @@ export const CORE_ROOTS = new Set(
   CORE_ROOTS_RAW.trim().split(/\s+/).filter((r) => r.length >= 2),
 );
 
+// Short closed-class / correlative stems that must never form nonsense compounds like "korekt+ia"
+const NON_COMPOUND_ROOTS = new Set([
+  'ia', 'ie', 'io', 'iu', 'ial', 'iam', 'iel', 'ies', 'iom',
+  'ki', 'ti', 'mi', 'vi', 'li', 'ŝi', 'ĝi', 'ni', 'si', 'ri', 'ci',
+  'la', 'de', 'da', 'al', 'el', 'en', 'ne', 'se', 'ke', 'do', 'po', 'ja', 'je', 'ju',
+  'nu', 'ho', 'ha', 'he', 'fi', 've', 'ĉe', 'ĉi', 'ĉu', 'aŭ', 'ol', 'kaj', 'sed',
+]);
+
 /**
  * Checks whether a lowercased Esperanto stem (after stripping grammatical ending)
  * can be decomposed into valid prefixes + root + suffixes (or a 2-root compound).
  */
-function isValidStem(stem: string, depth = 0): boolean {
+function isValidStem(stem: string, depth = 0, allowClosed = true): boolean {
   if (stem.length < 2) return false;
-  if (CORE_ROOTS.has(stem) || CLOSED_WORDS.has(stem)) return true;
+  if (CORE_ROOTS.has(stem) && (allowClosed || !NON_COMPOUND_ROOTS.has(stem))) return true;
+  if (allowClosed && CLOSED_WORDS.has(stem)) return true;
   if (depth > 4) return false;
 
   // Try stripping one suffix
   for (const suf of SUFFIXES) {
     if (stem.length > suf.length + 1 && stem.endsWith(suf)) {
       const base = stem.slice(0, -suf.length);
-      if (isValidStem(base, depth + 1)) return true;
+      if (isValidStem(base, depth + 1, allowClosed)) return true;
     }
   }
 
@@ -112,21 +121,21 @@ function isValidStem(stem: string, depth = 0): boolean {
   for (const pre of PREFIXES) {
     if (stem.length > pre.length + 1 && stem.startsWith(pre)) {
       const rest = stem.slice(pre.length);
-      if (isValidStem(rest, depth + 1)) return true;
+      if (isValidStem(rest, depth + 1, false)) return true;
     }
   }
 
-  // Try 2-root compound (with optional linking vowel -o- or -a- or -e-, e.g. vort+o+libro, skrib+tablo)
-  if (depth <= 1 && stem.length >= 5) {
-    for (let i = 2; i <= stem.length - 2; i++) {
+  // Try 2-root compound (each half >= 3 chars, no correlative/particle fragments)
+  if (depth <= 1 && stem.length >= 6) {
+    for (let i = 3; i <= stem.length - 3; i++) {
       const left = stem.slice(0, i);
       const right = stem.slice(i);
-      if (isValidStem(left, depth + 2)) {
-        if (isValidStem(right, depth + 2)) return true;
+      if (isValidStem(left, depth + 2, false)) {
+        if (isValidStem(right, depth + 2, false)) return true;
         if (
-          right.length >= 3 &&
+          right.length >= 4 &&
           (right[0] === 'o' || right[0] === 'a' || right[0] === 'e') &&
-          isValidStem(right.slice(1), depth + 2)
+          isValidStem(right.slice(1), depth + 2, false)
         ) {
           return true;
         }
@@ -242,6 +251,11 @@ export function suggestCorrections(
         addIfValid(cand);
       }
     }
+  }
+
+  // 1b. Missing final Esperanto grammatical ending (e.g. "korektil" -> "korektilo", "korektilon")
+  for (const end of ['o', 'on', 'oj', 'a', 'e', 'i', 'as', 'is', 'os']) {
+    addIfValid(lower + end);
   }
 
   // 2. Adjacent transpositions (very common typo)

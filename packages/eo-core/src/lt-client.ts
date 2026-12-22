@@ -1,6 +1,6 @@
 import type { Diagnostic, DiagnosticCategory } from './types.js';
 
-export const DEFAULT_LT_URL = 'http://localhost:8010/v2/check';
+export const DEFAULT_LT_URL = 'http://127.0.0.1:8010/v2/check';
 
 interface LtMatch {
   message: string;
@@ -133,6 +133,16 @@ export async function checkWithLanguageTool(
         continue;
       }
 
+      let replacements = (m.replacements ?? []).slice(0, 5).map((r) => r.value);
+      // Enrich missing-accusative rules with a 1-click -n suggestion when none is supplied
+      if (
+        replacements.length === 0 &&
+        (ruleId.includes('NAK') || ruleId.includes('AKUZ')) &&
+        /(?:o|oj|a|aj)$/i.test(matchedText)
+      ) {
+        replacements = [matchedText + 'n'];
+      }
+
       diagnostics.push({
         ruleId,
         category,
@@ -141,7 +151,7 @@ export async function checkWithLanguageTool(
         title: m.shortMessage || m.rule?.category?.name || (category === 'spelling' ? 'Ortografio' : 'Gramatiko'),
         message: m.message,
         detail: m.rule?.description && m.rule.description !== m.message ? m.rule.description : undefined,
-        replacements: (m.replacements ?? []).slice(0, 5).map((r) => r.value),
+        replacements,
         matchedText,
         source: 'languagetool',
       });
