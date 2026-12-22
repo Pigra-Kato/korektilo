@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="eo">
+<head>
+  <meta charset="UTF-8" />
+  <title>Korektilo — Word</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8f7; --surface: #ffffff; --text: #1c2420; --muted: #7a8680;
+      --green: #298742; --red: #e53935; --blue: #2563eb; --amber: #d97706;
+      --shadow: 0 6px 20px rgba(12, 32, 20, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .brand { font-weight: 600; font-size: 14.5px; }
+    .btn { border: none; background: var(--green); color: #fff; border-radius: 999px; padding: 8px 16px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: 0 5px 14px rgba(41, 135, 66, 0.28); }
+    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--surface); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); border-left: 4px solid var(--blue); display: flex; flex-direction: column; gap: 7px; }
+    .card.spelling { border-left-color: var(--red); }
+    .card.style { border-left-color: var(--amber); }
+    .match { font-weight: 600; }
+    .msg { margin: 0; line-height: 1.45; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: none; background: var(--bg); color: var(--text); border-radius: 999px; padding: 5px 11px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chip:hover { background: var(--green); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="brand">Korektilo</span>
+    <button id="btn-scan" class="btn" type="button">Kontroli</button>
+  </div>
+  <div id="status" class="status">Preta (100% loka en Word).</div>
+  <div id="list" class="list"></div>
+  <script type="module" src="taskpane.js"></script>
+</body>
+</html>

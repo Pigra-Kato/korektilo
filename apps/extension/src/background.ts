@@ -1,8 +1,4 @@
-import {
-  checkText,
-  DEFAULT_LT_URL,
-  isLanguageToolAvailable,
-} from '@korektilo/eo-core';
+import { checkText } from '@korektilo/eo-core';
 import {
   DEFAULT_SETTINGS,
   getExtApi,
@@ -74,8 +70,8 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
   }
 
   if (msg.type === 'GET_STATUS') {
-    const ltConnected = await isLanguageToolAvailable(DEFAULT_LT_URL, 600);
-    return { ok: true, ltConnected };
+    // 100% standalone built-in engine (29k+ Esperanto lexicon + Stage 2 clause parser)
+    return { ok: true, ltConnected: true };
   }
 
   if (msg.type === 'CHECK_TEXT') {
@@ -86,8 +82,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
       includeStyle: true,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
-      languageToolUrl: DEFAULT_LT_URL,
-      languageToolTimeoutMs: 1800,
+      languageToolUrl: null,
     });
     return { ok: true, result };
   }

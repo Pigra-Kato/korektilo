@@ -1,3 +1,5 @@
+import { EXTRA_EXACT_WORDS, EXTRA_ROOTS } from './extra-roots.js';
+
 /**
  * Compact Morphological Esperanto Lexicon & Spellchecker.
  *
@@ -119,7 +121,7 @@ const NON_COMPOUND_ROOTS = new Set([
 function isValidStem(stem: string, depth = 0, allowClosed = true): boolean {
   if (stem.length < 2) return false;
   if (MODERN_REVO_ROOTS.has(stem)) return true;
-  if (CORE_ROOTS.has(stem) && (allowClosed || !NON_COMPOUND_ROOTS.has(stem))) return true;
+  if ((CORE_ROOTS.has(stem) || EXTRA_ROOTS.has(stem)) && (allowClosed || !NON_COMPOUND_ROOTS.has(stem))) return true;
   if (allowClosed && CLOSED_WORDS.has(stem)) return true;
   if (depth > 4) return false;
 
@@ -180,7 +182,7 @@ export function isValidEsperantoWord(
 
   const lower = word.toLowerCase();
   if (userDictionary?.has(lower)) return true;
-  if (CLOSED_WORDS.has(lower)) return true;
+  if (CLOSED_WORDS.has(lower) || EXTRA_EXACT_WORDS.has(lower)) return true;
 
   // Skip likely proper nouns mid-sentence (capitalized, not at sentence start)
   if (!isSentenceStart && word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) {
