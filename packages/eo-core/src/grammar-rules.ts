@@ -180,6 +180,46 @@ const WORD_CHOICE_HINTS: Record<string, { replacements: string[]; message: strin
     replacements: ['bazan'],
     message: 'En Esperanto oni uzas «bazan» anstataŭ «bazikan».',
   },
+  aktuale: {
+    replacements: ['nun', 'nune', 'fakte'],
+    message: 'Falsa amiko: «aktuale» signifas «nuntempe», ne «fakte / efektive».',
+  },
+  korektaj: {
+    replacements: ['ĝustaj'],
+    message: 'Falsa amiko: por seneraraj/veraj uzu «ĝustaj» anstataŭ «korektaj».',
+  },
+  korektajn: {
+    replacements: ['ĝustajn'],
+    message: 'Falsa amiko: por seneraraj/veraj uzu «ĝustajn» anstataŭ «korektajn».',
+  },
+  informacio: {
+    replacements: ['informo'],
+    message: 'En Esperanto oni kutime uzas «informo» anstataŭ «informacio».',
+  },
+  informacion: {
+    replacements: ['informon'],
+    message: 'En Esperanto oni kutime uzas «informon» anstataŭ «informacion».',
+  },
+  informacioj: {
+    replacements: ['informoj'],
+    message: 'En Esperanto oni kutime uzas «informoj» anstataŭ «informacioj».',
+  },
+  informaciojn: {
+    replacements: ['informojn'],
+    message: 'En Esperanto oni kutime uzas «informojn» anstataŭ «informaciojn».',
+  },
+  magazeno: {
+    replacements: ['revuo', 'gazeto'],
+    message: 'Falsa amiko: «magazeno» estas granda vendejo/stokejo; por periodaĵo uzu «revuo» aŭ «gazeto».',
+  },
+  magazenon: {
+    replacements: ['revuon', 'gazeton'],
+    message: 'Falsa amiko: «magazeno» estas granda vendejo/stokejo; por periodaĵo uzu «revuon».',
+  },
+  sensiva: {
+    replacements: ['prudenta', 'sentema'],
+    message: 'Falsa amiko: uzu «prudenta» (saĝa) aŭ «sentema» anstataŭ «sensiva».',
+  },
   bazikajn: {
     replacements: ['bazajn'],
     message: 'En Esperanto oni uzas «bazajn» anstataŭ «bazikajn».',
@@ -254,7 +294,16 @@ function isAccusativeNounOrAdj(lower: string): boolean {
 }
 
 function isAdjective(lower: string): boolean {
-  return lower.length >= 3 && /(?:a|aj|an|ajn)$/.test(lower) && lower !== 'la' && lower !== 'da' && lower !== 'ja' && lower !== 'ĉia';
+  return (
+    lower.length >= 3 &&
+    /(?:a|aj|an|ajn)$/.test(lower) &&
+    lower !== 'la' &&
+    lower !== 'da' &&
+    lower !== 'ja' &&
+    lower !== 'kaj' &&
+    lower !== 'tra' &&
+    lower !== 'ĉia'
+  );
 }
 
 function isNoun(lower: string): boolean {
@@ -366,7 +415,10 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         continue;
       }
 
-      if (!isValidEsperantoWord(tok.text, params.userDictionary, tok.isSentenceStart)) {
+      if (
+        !WORD_CHOICE_HINTS[tok.lower] &&
+        !isValidEsperantoWord(tok.text, params.userDictionary, tok.isSentenceStart)
+      ) {
         const prev = tokens[i - 1];
         let expectedPos: ExpectedPos | undefined;
         let preferredEnding: string | undefined;
@@ -721,8 +773,14 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
 
           const spanOffset = cur.offset;
           const spanLen = next.offset + next.length - cur.offset;
+          // When adjective already has accusative -n (e.g. "interesan libro", "bonan vojaĝo"),
+          // prefer adding -n to the noun first instead of stripping -n from the adjective.
           const replacements = Array.from(
-            new Set([`${targetAdj} ${next.text}`, `${cur.text} ${targetNoun}`]),
+            new Set(
+              adjAcc && !nounAcc
+                ? [`${cur.text} ${targetNoun}`, `${targetAdj} ${next.text}`]
+                : [`${targetAdj} ${next.text}`, `${cur.text} ${targetNoun}`],
+            ),
           );
 
           diagnostics.push({
@@ -736,6 +794,257 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
             matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
             source: 'local',
           });
+        }
+      }
+
+      // 2i. Double negative ("ne ... neniun/nenion/neniu/nenio") -> "iun/ion/iu/io"
+      if (
+        cur.lower === 'ne' &&
+        !params.ignoredRules.has('EO_DOUBLE_NEGATIVE')
+      ) {
+        const negMap: Record<string, string> = {
+          neniun: 'iun', nenion: 'ion', neniu: 'iu', nenio: 'io', nenian: 'ian', nenia: 'ia',
+        };
+        for (let k = i + 1; k < Math.min(tokens.length, i + 6); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?,;:]/.test(gapText) || tk.lower === 'kaj' || tk.lower === 'sed') break;
+          if (negMap[tk.lower]) {
+            const fix = matchCase(tk.text, negMap[tk.lower]);
+            diagnostics.push({
+              ruleId: 'EO_DOUBLE_NEGATIVE',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Duobla neo',
+              message: `En Esperanto oni ne uzas duoblan neon; post «ne» uzu «${fix}» anstataŭ «${tk.text}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2j. Time/frequency accusative ("ĉiu tago" -> "ĉiun tagon", "ĉiu jaro" -> "ĉiun jaron")
+      if (
+        cur.lower === 'ĉiu' &&
+        next &&
+        isSimpleGap(segmentText, cur, next) &&
+        /^(?:tago|semajno|monato|jaro|vespero|mateno|nokto|fojo)$/.test(next.lower) &&
+        !(i > 0 && NON_ACCUSATIVE_PREPS.has(tokens[i - 1].lower)) &&
+        !params.ignoredRules.has('EO_TIME_ACCUSATIVE')
+      ) {
+        const spanOffset = cur.offset;
+        const spanLen = next.offset + next.length - cur.offset;
+        const fix = `${cur.text}n ${next.text}n`;
+        diagnostics.push({
+          ruleId: 'EO_TIME_ACCUSATIVE',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: 'Tempo-akuzativo (-n)',
+          message: `Por esprimi tempon/oftecon sen prepozicio uzu akuzativon: «${fix}».`,
+          replacements: [fix],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2k. Relative pronoun plural agreement ("La libroj kiun" -> "kiujn")
+      if (
+        isNoun(cur.lower) &&
+        /ojn?$/.test(cur.lower) &&
+        next &&
+        (next.lower === 'kiun' || next.lower === 'kiu') &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_REL_AGREEMENT')
+      ) {
+        const fix = next.lower === 'kiun' ? 'kiujn' : 'kiuj';
+        diagnostics.push({
+          ruleId: 'EO_REL_AGREEMENT',
+          category: 'grammar',
+          offset: baseOffset + next.offset,
+          length: next.length,
+          title: 'Plurala rilata pronomo',
+          message: `Post plurala substantivo «${cur.text}» uzu pluralan «${fix}».`,
+          replacements: [matchCase(next.text, fix)],
+          matchedText: next.text,
+          source: 'local',
+        });
+      }
+
+      // 2l. Redundant resumptive pronoun in relative clause ("kiujn vi serĉas ilin" -> remove "ilin")
+      if (
+        (cur.lower === 'kiun' || cur.lower === 'kiujn' || cur.lower === 'kion') &&
+        !params.ignoredRules.has('EO_REDUNDANT_PRONOUN')
+      ) {
+        const expectedResumptive = cur.lower === 'kiujn' ? new Set(['ilin']) : new Set(['lin', 'ŝin', 'ĝin']);
+        for (let k = i + 2; k < Math.min(tokens.length, i + 6); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?,;:]/.test(gapText)) break;
+          if (expectedResumptive.has(tk.lower)) {
+            const prevTk = tokens[k - 1];
+            const spanOffset = prevTk.offset;
+            const spanLen = tk.offset + tk.length - prevTk.offset;
+            diagnostics.push({
+              ruleId: 'EO_REDUNDANT_PRONOUN',
+              category: 'grammar',
+              offset: baseOffset + spanOffset,
+              length: spanLen,
+              title: 'Superflua pronomo',
+              message: `La objekto jam estas esprimita per «${cur.text}»; forigu «${tk.text}».`,
+              replacements: [prevTk.text],
+              matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2m. "Kvankam ..., sed ..." conjunction clash -> remove "sed"
+      if (
+        cur.lower === 'kvankam' &&
+        !params.ignoredRules.has('EO_KVANKAM_SED')
+      ) {
+        for (let k = i + 2; k < Math.min(tokens.length, i + 12); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?]/.test(gapText)) break;
+          if (tk.lower === 'sed') {
+            diagnostics.push({
+              ruleId: 'EO_KVANKAM_SED',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Superflua «sed» post «kvankam»',
+              message: 'En Esperanto oni ne uzas «sed» post «kvankam».',
+              replacements: ['tamen', ''],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2n. Transitive "ĉeesti" takes accusative, not "al" ("ĉeestis al" -> "ĉeestis")
+      if (
+        /^ĉeest(?:as|is|os|us|i|u)$/.test(cur.lower) &&
+        next &&
+        next.lower === 'al' &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_CXEESTI_AL')
+      ) {
+        const spanOffset = cur.offset;
+        const spanLen = next.offset + next.length - cur.offset;
+        diagnostics.push({
+          ruleId: 'EO_CXEESTI_AL',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: '«ĉeesti» sen «al»',
+          message: `«${cur.text}» estas transitiva verbo kaj ne bezonas «al» (uzu akuzativon sur la objekto).`,
+          replacements: [cur.text],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2o. "paroli Esperanto" -> "paroli Esperanton"
+      if (
+        /^parol(?:as|is|os|us|i|u)$/.test(cur.lower) &&
+        next &&
+        next.lower === 'esperanto' &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_MISSING_ACCUSATIVE')
+      ) {
+        const fix = next.text + 'n';
+        diagnostics.push({
+          ruleId: 'EO_MISSING_ACCUSATIVE',
+          category: 'grammar',
+          offset: baseOffset + next.offset,
+          length: next.length,
+          title: 'Mankas akuzativo (-n)',
+          message: `Post «${cur.text}» la lingvo bezonas akuzativon: «${fix}».`,
+          replacements: [fix],
+          matchedText: next.text,
+          source: 'local',
+        });
+      }
+
+      // 2p. Volitive -u after wish/preference/care verbs + "ke" ("preferus ke vi venos" -> "venu", "zorgi ke ... estas" -> "estu")
+      if (
+        /^(?:prefer|dezir|vol|pet|postul|ordon|zorg)(?:as|is|os|us|i|u)$/.test(cur.lower) &&
+        next &&
+        next.lower === 'ke' &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_VOLITIVE_KE')
+      ) {
+        for (let k = i + 2; k < Math.min(tokens.length, i + 7); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?,;:]/.test(gapText)) break;
+          if (tk.lower.length >= 4 && /(?:as|os)$/.test(tk.lower)) {
+            const fix = tk.text.slice(0, -2) + 'u';
+            diagnostics.push({
+              ruleId: 'EO_VOLITIVE_KE',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Volitivo (-u) post «ke»',
+              message: `Post «${cur.text} ke» oni uzas la volitivon (-u): «${fix}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2q. Stranded preposition after relative pronoun ("kiu mi parolis kun" -> "kun kiu ...")
+      if (
+        (cur.lower === 'kiu' || cur.lower === 'kiun' || cur.lower === 'kiuj' || cur.lower === 'kiujn') &&
+        !(i > 0 && NON_ACCUSATIVE_PREPS.has(tokens[i - 1].lower)) &&
+        !params.ignoredRules.has('EO_STRANDED_PREP')
+      ) {
+        for (let k = i + 2; k < Math.min(tokens.length, i + 6); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?,;:]/.test(gapText)) break;
+          if (
+            (tk.lower === 'kun' || tk.lower === 'pri' || tk.lower === 'al' || tk.lower === 'por') &&
+            /(?:as|is|os|us|i)$/.test(tokens[k - 1].lower)
+          ) {
+            const afterPrep = tokens[k + 1];
+            const isStranded =
+              !afterPrep ||
+              !isSimpleGap(segmentText, tk, afterPrep) ||
+              (!isNoun(afterPrep.lower) && !isAdjective(afterPrep.lower) && afterPrep.lower !== 'la' && !NOM_PRONOUNS_SET.has(afterPrep.lower));
+            if (isStranded) {
+              const spanOffset = cur.offset;
+              const spanLen = tk.offset + tk.length - cur.offset;
+              const middle = segmentText.slice(cur.offset + cur.length, tk.offset).trim();
+              const cleanRel = cur.lower.endsWith('n') ? cur.text.slice(0, -1) : cur.text;
+              const fix = `${tk.text} ${cleanRel} ${middle}`;
+              diagnostics.push({
+                ruleId: 'EO_STRANDED_PREP',
+                category: 'grammar',
+                offset: baseOffset + spanOffset,
+                length: spanLen,
+                title: 'Prepozicio antaŭ «kiu»',
+                message: `En Esperanto prepozicio staru antaŭ la rilata pronomo: «${fix}».`,
+                replacements: [fix],
+                matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+                source: 'local',
+              });
+              break;
+            }
+          }
         }
       }
     }

@@ -22,7 +22,7 @@ export const CLOSED_WORDS = new Set([
   'malgraŭ', 'krom', 'laŭ', 'sen', 'kun', 'per', 'por', 'pro', 'pri', 'al', 'de', 'da',
   'el', 'en', 'sur', 'sub', 'super', 'inter', 'apud', 'ĉe', 'tra', 'trans', 'preter',
   'je', 'po', 'ekster', 'intern', 'proksim', 'malproksim', 'ĝuste', 'vere', 'certe',
-  'eble', 'fakte', 'efektive', 'kompreneble', 'bedaŭrinde', 'feliĉe', 'bonvolu',
+  'eble', 'fakte', 'efektive', 'kompreneble', 'bedaŭrinde', 'feliĉe', 'bonvolu', 'kelkfoje', 'ofte', 'malofte',
   'saluton', 'dankon', 'pardonu', 'adiaŭ', 'bis', 'bravo', 'ho', 'ha', 'he', 'fi', 've', 'fek',
   'hura', 'ekzemple', 'ktp', 'k.t.p', 'ekz', 'd-ro', 's-ro', 's-ino', 'f-ino',
   // Pronouns (nominative + accusative)
@@ -355,10 +355,10 @@ function posBonus(candidate: string, lowerInput: string, ctx?: SuggestionContext
       if (candidate.endsWith('i') && candidate.length >= 4) bonus += 0.65;
       break;
     case 'adj_ajn':
-      if (candidate.endsWith('ajn')) bonus += 0.70;
+      if (/(?:ajn|ujn)$/.test(candidate)) bonus += 0.70;
       break;
     case 'adj_aj':
-      if (candidate.endsWith('aj')) bonus += 0.70;
+      if (/(?:aj|uj)$/.test(candidate)) bonus += 0.70;
       break;
     case 'adj_an':
       if (candidate.endsWith('an')) bonus += 0.70;

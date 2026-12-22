@@ -49,7 +49,8 @@ const EXCLUDED_NON_NOUNS = new Set([
   'kio', 'tio', 'io', 'ĉio', 'nenio', 'do', 'po', 'ho', 'no', 'so', 'pro', 'tro', 'ko',
 ]);
 
-const EXCLUDED_NON_ADJS = new Set(['la', 'da', 'ja', 'ha', 'na', 'ĉia', 'tia', 'kia', 'ia', 'nenia']);
+const EXCLUDED_NON_ADJS = new Set(['la', 'da', 'ja', 'ha', 'na', 'kaj', 'tra', 'ĉia', 'tia', 'kia', 'ia', 'nenia']);
+const NUMERALS = new Set(['du', 'tri', 'kvar', 'kvin', 'ses', 'sep', 'ok', 'naŭ', 'dek', 'cent', 'mil', 'pluraj', 'kelkaj']);
 
 interface CToken {
   text: string;
@@ -194,10 +195,13 @@ function chunkClause(tokens: CToken[]): ClauseChunk[] {
       continue;
     }
 
-    // 4. Lexical NP: (la)? + (ADJ)* + NOUN
+    // 4. Lexical NP: (la)? + (NUMERAL)? + (ADJ)* + NOUN
     let j = i;
     const npTokens: CToken[] = [];
     if (tokens[j].lower === 'la') {
+      npTokens.push(tokens[j++]);
+    }
+    if (j < tokens.length && NUMERALS.has(tokens[j].lower)) {
       npTokens.push(tokens[j++]);
     }
     while (j < tokens.length && isAdj(tokens[j].lower)) {
@@ -346,9 +350,11 @@ export function runClauseParser(
       const npsBefore = chunks.slice(0, verbIdx).filter((c) => c.kind === 'NP' && c.np && !c.np.isAccusative);
       const npsAfter = chunks.slice(verbIdx + 1).filter((c) => c.kind === 'NP' && c.np && !c.np.isAccusative);
 
-      // Rule A: Subject NP before transitive verb + bare nominative NP after verb (even across a PP like "al vi")
-      // e.g. "Mi donos al vi libro." -> "libron"
-      if (npsBefore.length >= 1 && npsAfter.length === 1 && npsAfter[0].np && !npsAfter[0].np.isPronoun) {
+      // Rule A: Transitive verb + bare nominative NP after verb (even across a PP like "al vi",
+      // or in a coordinated clause after "kaj" like "... kaj helpus homoj")
+      // e.g. "Mi donos al vi libro." -> "libron", "renkontis du amikoj" -> "du amikojn"
+      const isCoordinatedVerbFirst = npsBefore.length === 0 && verbIdx === 0 && isFiniteVerb(verbText.toLowerCase());
+      if ((npsBefore.length >= 1 || isCoordinatedVerbFirst) && npsAfter.length === 1 && npsAfter[0].np && !npsAfter[0].np.isPronoun) {
         const obj = npsAfter[0].np;
         const contentTokens = obj.tokens.filter((t) => t.lower !== 'la');
         if (contentTokens.length > 0) {

@@ -138,7 +138,10 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
           offset: seg.offset + mapped.offset,
           length: mapped.length,
           matchedText: text.slice(seg.offset + mapped.offset, seg.offset + mapped.offset + mapped.length),
-          replacements: d.replacements.map((r) => unicodeToXSystem(r)),
+          replacements:
+            d.ruleId === 'EO_AU_EU_BREVE'
+              ? d.replacements
+              : d.replacements.map((r) => unicodeToXSystem(r)),
         });
       } else {
         allDiagnostics.push({
