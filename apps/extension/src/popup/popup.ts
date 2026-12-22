@@ -12,6 +12,7 @@ const viewSettings = document.getElementById('view-settings') as HTMLDivElement;
 
 const optContrast = document.getElementById('opt-contrast') as HTMLInputElement;
 const optIgnUnknown = document.getElementById('opt-ign-unknown') as HTMLInputElement;
+const optIgnCompounds = document.getElementById('opt-ign-compounds') as HTMLInputElement;
 const optIgnCase = document.getElementById('opt-ign-case') as HTMLInputElement;
 const optIgnGrammar = document.getElementById('opt-ign-grammar') as HTMLInputElement;
 const optIgnPunct = document.getElementById('opt-ign-punct') as HTMLInputElement;
@@ -59,6 +60,7 @@ function renderSettings(settings: ExtensionSettings): void {
   toggleX.checked = settings.xSystem;
   optContrast.checked = Boolean(settings.highContrast);
   optIgnUnknown.checked = Boolean(settings.rules?.ignoreUnknownWithoutSuggestions);
+  optIgnCompounds.checked = Boolean(settings.rules?.ignoreCompoundsAndNames);
   optIgnCase.checked = Boolean(settings.rules?.ignoreCase);
   optIgnGrammar.checked = Boolean(settings.rules?.ignoreGrammar);
   optIgnPunct.checked = Boolean(settings.rules?.ignorePunctuation);
@@ -110,6 +112,7 @@ optContrast.addEventListener('change', async () => {
 });
 
 optIgnUnknown.addEventListener('change', () => void updateRule({ ignoreUnknownWithoutSuggestions: optIgnUnknown.checked }));
+optIgnCompounds.addEventListener('change', () => void updateRule({ ignoreCompoundsAndNames: optIgnCompounds.checked }));
 optIgnCase.addEventListener('change', () => void updateRule({ ignoreCase: optIgnCase.checked }));
 optIgnGrammar.addEventListener('change', () => void updateRule({ ignoreGrammar: optIgnGrammar.checked }));
 optIgnPunct.addEventListener('change', () => void updateRule({ ignorePunctuation: optIgnPunct.checked }));

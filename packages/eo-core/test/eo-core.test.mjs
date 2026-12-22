@@ -229,3 +229,65 @@ test('Section 6 & 7 Esperanto grammar checklist: catches real errors and avoids 
     );
   }
 });
+
+test('Suite A (Known Errors): catches new Batch 1-3 & original rules accurately', async () => {
+  const errorCases = [
+    ['Mi lavas sin.', 'min'],
+    ['Li fariĝis instruiston.', 'instruisto'],
+    ['Mi serĉas por mia libro.', 'serĉas'],
+    ['Mi atendas por vi.', 'atendas'],
+    ['Mi aŭskultas al muziko.', 'aŭskultas'],
+    ['Tio faras sencon.', 'havas sencon'],
+    ['Mi prenos duŝon.', 'duŝos sin'],
+    ['Bona mateno!', 'Bonan matenon'],
+    ['Por mi iras al la urbo, mi bezonas tempon.', 'Por ke mi iru'],
+    ['Mi demandas ke ĉu li venos.', 'ĉu'],
+    ['Mi estas manĝi.', 'manĝas'],
+    ['Hieraŭ mi iras al la urbo.', 'iris'],
+    ['Morgaŭ mi iris al la urbo.', 'iros'],
+    ['La libro estas leganta.', 'legata'],
+    ['La laboro estas faronta.', 'farota'],
+    ['Ĉiu homoj estas bonaj.', 'Ĉiuj'],
+    ['Ĉiuj homo devas lerni.', 'Ĉiu'],
+    ['Mi konas ke li venos.', 'scias'],
+    ['mi amas Esperanton.', 'Mi'],
+    ['Ĉu vi venos morgaŭ ?', 'ŭ?'],
+    ['Ĉu vi venos morgaŭ.', '?'],
+    ['Mi shatas manghi.', 'ŝatas'],
+    ['La parkumo estas plena.', 'parkejo'],
+  ];
+
+  for (const [sent, expectedFix] of errorCases) {
+    const res = await checkText(sent, { mode: 'on', xSystem: true, includeStyle: true, languageToolUrl: null });
+    assert.ok(
+      res.diagnostics.some((d) => d.replacements.includes(expectedFix)),
+      `Expected "${expectedFix}" for "${sent}", got ${JSON.stringify(res.diagnostics.map((d) => ({ r: d.ruleId, m: d.matchedText, s: d.replacements })))}`,
+    );
+  }
+});
+
+test('Suite B (Clean Sentences): accepts valid Esperanto including kodi/kodumi and unusual word order without false positives', async () => {
+  const cleanSentences = [
+    'Mi ŝatas kodi kaj kodumi en Esperanto.',
+    'Mi dependas de vi.',
+    'Mi partoprenas en la kongreso.',
+    'Mi interesiĝas pri Esperanto.',
+    'Mi diskutis pri la problemo kun li.',
+    'La letero estis skribita de mi.',
+    'La venonta kongreso okazos morgaŭ.',
+    'La homo kiu parolas estas mia amiko.',
+    'La homo parolanta estas mia amiko.',
+    'Esperanto-USA organizas la kunvenon.',
+    'Mi esperas ke li venos.',
+    'La afero pri kiu ni diskutis hieraŭ estis multe pli komplika ol mi origine pensis.',
+  ];
+
+  for (const sent of cleanSentences) {
+    const res = await checkText(sent, { mode: 'on', xSystem: true, includeStyle: true, languageToolUrl: null });
+    assert.equal(
+      res.diagnostics.length,
+      0,
+      `False positive on valid sentence "${sent}": ${JSON.stringify(res.diagnostics.map((d) => ({ r: d.ruleId, m: d.matchedText, s: d.replacements })))}`,
+    );
+  }
+});

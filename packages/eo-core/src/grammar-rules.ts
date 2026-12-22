@@ -224,6 +224,64 @@ const WORD_CHOICE_HINTS: Record<string, { replacements: string[]; message: strin
     replacements: ['bazajn'],
     message: 'En Esperanto oni uzas «bazajn» anstataŭ «bazikajn».',
   },
+  aplikacio: { replacements: ['aplikaĵo', 'apo'], message: 'Anglicismo: en Esperanto oni preferas «aplikaĵo» aŭ «apo».' },
+  aplikacion: { replacements: ['aplikaĵon', 'apon'], message: 'Anglicismo: en Esperanto oni preferas «aplikaĵon» aŭ «apon».' },
+  futuro: { replacements: ['estonteco'], message: 'Neologismo: en Esperanto oni kutime uzas «estonteco».' },
+  futuron: { replacements: ['estontecon'], message: 'Neologismo: en Esperanto oni kutime uzas «estontecon».' },
+  implementi: { replacements: ['realigi', 'efektivigi'], message: 'Neologismo: en Esperanto oni preferas «realigi».' },
+  implementas: { replacements: ['realigas', 'efektivigas'], message: 'Neologismo: en Esperanto oni preferas «realigas».' },
+  implementis: { replacements: ['realigis', 'efektivigis'], message: 'Neologismo: en Esperanto oni preferas «realigis».' },
+  impozi: { replacements: ['trudi'], message: 'Neologismo: en Esperanto oni preferas «trudi».' },
+  impozas: { replacements: ['trudas'], message: 'Neologismo: en Esperanto oni preferas «trudas».' },
+  deskribi: { replacements: ['priskribi'], message: 'Falsa amiko: en Esperanto oni uzas «priskribi».' },
+  deskribas: { replacements: ['priskribas'], message: 'Falsa amiko: en Esperanto oni uzas «priskribas».' },
+  deskribis: { replacements: ['priskribis'], message: 'Falsa amiko: en Esperanto oni uzas «priskribis».' },
+  rekogni: { replacements: ['rekoni'], message: 'Falsa amiko: en Esperanto oni uzas «rekoni».' },
+  rekognas: { replacements: ['rekonas'], message: 'Falsa amiko: en Esperanto oni uzas «rekonas».' },
+  remplaci: { replacements: ['anstataŭigi'], message: 'Neologismo: en Esperanto oni uzas «anstataŭigi».' },
+  remplacas: { replacements: ['anstataŭigas'], message: 'Neologismo: en Esperanto oni uzas «anstataŭigas».' },
+  remplacis: { replacements: ['anstataŭigis'], message: 'Neologismo: en Esperanto oni uzas «anstataŭigis».' },
+  reserĉi: { replacements: ['esplori'], message: 'Falsa amiko: en Esperanto oni uzas «esplori».' },
+  reserĉas: { replacements: ['esploras'], message: 'Falsa amiko: en Esperanto oni uzas «esploras».' },
+  reserĉo: { replacements: ['esploro'], message: 'Falsa amiko: en Esperanto oni uzas «esploro».' },
+  rekordi: { replacements: ['registri'], message: 'Falsa amiko: «rekordo» estas sporta pinto; por konservi uzu «registri».' },
+  rekordas: { replacements: ['registras'], message: 'Falsa amiko: por konservi sonon/datumojn uzu «registras».' },
+  returni: { replacements: ['reveni', 'redoni'], message: 'Falsa amiko: en Esperanto oni uzas «reveni» aŭ «redoni».' },
+  returnas: { replacements: ['revenas', 'redonas'], message: 'Falsa amiko: en Esperanto oni uzas «revenas» aŭ «redonas».' },
+  returnis: { replacements: ['revenis', 'redonis'], message: 'Falsa amiko: en Esperanto oni uzas «revenis» aŭ «redonis».' },
+  rezignacii: { replacements: ['rezigni'], message: 'Falsa amiko: en Esperanto oni uzas «rezigni».' },
+  ekshibicio: { replacements: ['ekspozicio'], message: 'Falsa amiko: en Esperanto oni uzas «ekspozicio».' },
+  parkumo: { replacements: ['parkejo'], message: 'Malĝusta afikso: loko por parki estas «parkejo».' },
+  parkumon: { replacements: ['parkejon'], message: 'Malĝusta afikso: loko por parki estas «parkejon».' },
+  brosilo: { replacements: ['broso'], message: 'Troa sufikso: la ilo jam nomiĝas «broso».' },
+  brosilon: { replacements: ['broson'], message: 'Troa sufikso: la ilo jam nomiĝas «broson».' },
+  bedaŭre: { replacements: ['bedaŭrinde'], message: 'Mankanta sufikso: por esprimi bedaŭron oni uzas «bedaŭrinde».' },
+  tiranismo: { replacements: ['tiraneco'], message: 'Malĝusta sufikso: en Esperanto oni preferas «tiraneco».' },
+  varieco: { replacements: ['variaĵo'], message: 'Malĝusta sufikso: konkreta afero estas «variaĵo».' },
+  banknoto: { replacements: ['monbileto'], message: 'En Esperanto oni kutime preferas «monbileto».' },
+  banknotoj: { replacements: ['monbiletoj'], message: 'En Esperanto oni kutime preferas «monbiletoj».' },
+  daŭriĝi: { replacements: ['daŭri', 'pludaŭri'], message: 'Sufikso-eraro: «daŭri» jam estas netransitiva (aŭ uzu «daŭrigi» kun objekto).' },
+  daŭriĝas: { replacements: ['daŭras', 'pludaŭras'], message: 'Sufikso-eraro: «daŭras» jam estas netransitiva.' },
+  daŭriĝis: { replacements: ['daŭris', 'pludaŭris'], message: 'Sufikso-eraro: «daŭris» jam estas netransitiva.' },
+  komencigi: { replacements: ['ekigi', 'komenci'], message: 'Transitiveco: «komenci» jam estas transitiva; por kaŭzi ekon uzu «ekigi».' },
+  komencigas: { replacements: ['ekigas', 'komencas'], message: 'Transitiveco: «komencas» jam estas transitiva.' },
+  ŝtopigo: { replacements: ['ŝtopiĝo'], message: 'Transitiveco: kiam io mem blokiĝas, uzu «ŝtopiĝo».' },
+  engaĝigo: { replacements: ['engaĝiĝo', 'engaĝo'], message: 'Transitiveco: persona partopreno estas «engaĝiĝo».' },
+  plezuri: { replacements: ['ĝui', 'plezurigi'], message: 'Transitiveco: en Esperanto oni uzas «ĝui» aŭ «plezurigi».' },
+  plezuras: { replacements: ['ĝuas', 'plezurigas'], message: 'Transitiveco: en Esperanto oni uzas «ĝuas» aŭ «plezurigas».' },
+  recikli: { replacements: ['recikligi'], message: 'Transitiveco: en Esperanto oni uzas «recikligi».' },
+  reciklas: { replacements: ['recikligas'], message: 'Transitiveco: en Esperanto oni uzas «recikligas».' },
+  kliki: { replacements: ['alklaki'], message: 'Komputika vorto: en Esperanto oni preferas «alklaki».' },
+  klikas: { replacements: ['alklakas'], message: 'Komputika vorto: en Esperanto oni preferas «alklakas».' },
+  klikis: { replacements: ['alklakis'], message: 'Komputika vorto: en Esperanto oni preferas «alklakis».' },
+  skroli: { replacements: ['rulumi'], message: 'Komputika vorto: en Esperanto oni preferas «rulumi».' },
+  skrolas: { replacements: ['rulumas'], message: 'Komputika vorto: en Esperanto oni preferas «rulumas».' },
+  suprenŝuti: { replacements: ['alŝuti'], message: 'Komputika vorto: en Esperanto oni uzas «alŝuti».' },
+  suprenŝutas: { replacements: ['alŝutas'], message: 'Komputika vorto: en Esperanto oni uzas «alŝutas».' },
+  subŝuti: { replacements: ['elŝuti'], message: 'Komputika vorto: en Esperanto oni uzas «elŝuti».' },
+  subŝutas: { replacements: ['elŝutas'], message: 'Komputika vorto: en Esperanto oni uzas «elŝutas».' },
+  lingvoĵo: { replacements: ['lingvaĵo'], message: 'Ortografia eraro: la ĝusta formo estas «lingvaĵo».' },
+  na: { replacements: ['je'], message: 'Neoficiala prepozicio «na»: preferu akuzativon (-n) aŭ «je».' },
 };
 
 const SKIP_SPAN_RE = /(?:https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|@\w+|#\w+)/gi;
@@ -457,13 +515,42 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         if (rules.ignoreUnknownWithoutSuggestions && suggestions.length === 0) {
           continue;
         }
+        // Check H-system ("ch/gh/hh/jh/sh") spelling slip when word is otherwise invalid
+        if (/(?:ch|gh|hh|jh|sh)/i.test(tok.text)) {
+          const hFixed = tok.text
+            .replace(/ch/g, 'ĉ').replace(/Ch/g, 'Ĉ')
+            .replace(/gh/g, 'ĝ').replace(/Gh/g, 'Ĝ')
+            .replace(/hh/g, 'ĥ').replace(/Hh/g, 'Ĥ')
+            .replace(/jh/g, 'ĵ').replace(/Jh/g, 'Ĵ')
+            .replace(/sh/g, 'ŝ').replace(/Sh/g, 'Ŝ');
+          if (hFixed !== tok.text && isValidEsperantoWord(hFixed, params.userDictionary, tok.isSentenceStart)) {
+            diagnostics.push({
+              ruleId: 'EO_H_SYSTEM',
+              category: 'spelling',
+              offset: baseOffset + tok.offset,
+              length: tok.length,
+              title: 'H-sistemo anstataŭ ĉapelo',
+              message: `Preferu Esperantan supersignon: «${hFixed}».`,
+              replacements: [hFixed, ...suggestions.filter((s) => s !== hFixed)].slice(0, 4),
+              matchedText: tok.text,
+              source: 'local',
+            });
+            continue;
+          }
+        }
+        const isUnknownNoSuggestion = suggestions.length === 0;
+        if (isUnknownNoSuggestion && rules.ignoreCompoundsAndNames) {
+          continue;
+        }
         diagnostics.push({
           ruleId: 'EO_SPELL',
-          category: 'spelling',
+          category: isUnknownNoSuggestion ? 'unknown' : 'spelling',
           offset: baseOffset + tok.offset,
           length: tok.length,
-          title: 'Ortografio',
-          message: `La vorto «${tok.text}» ne troviĝas en la Esperanta vortaro.`,
+          title: isUnknownNoSuggestion ? 'Nekonata vorto / propra nomo' : 'Ortografio',
+          message: isUnknownNoSuggestion
+            ? `La vorto «${tok.text}» ne troviĝas en la vortaro (eble propra nomo aŭ kunmetaĵo).`
+            : `La vorto «${tok.text}» ne troviĝas en la Esperanta vortaro.`,
           replacements: suggestions,
           matchedText: tok.text,
           source: 'local',
@@ -1253,6 +1340,385 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
           }
         }
       }
+
+      // 2u. 1st/2nd-person reflexive "si/sin/sia" trap ("Mi lavas sin" -> "min", "Mi amas sia familio" -> "mian familion")
+      if (
+        (cur.lower === 'mi' || cur.lower === 'vi' || cur.lower === 'ni') &&
+        !params.ignoredRules.has('EO_REFLEXIVE_PERSON')
+      ) {
+        const personAcc: Record<string, string> = { mi: 'min', vi: 'vin', ni: 'nin' };
+        const personPoss: Record<string, string> = { mi: 'mia', vi: 'via', ni: 'nia' };
+        for (let k = i + 1; k < Math.min(tokens.length, i + 5); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?,;:]/.test(gapText) || tk.lower === 'kaj' || tk.lower === 'ke') break;
+          if (tk.lower === 'sin') {
+            const fix = matchCase(tk.text, personAcc[cur.lower]);
+            diagnostics.push({
+              ruleId: 'EO_REFLEXIVE_PERSON',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Refleksiva pronomo «si» nur por 3-a persono',
+              message: `«si/sin» estas nur por 3-a persono; post «${cur.text}» uzu «${fix}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+          if (/^sia(j|n|jn)?$/.test(tk.lower)) {
+            const suffix = tk.lower.slice(3);
+            const fix = matchCase(tk.text, personPoss[cur.lower] + suffix);
+            diagnostics.push({
+              ruleId: 'EO_REFLEXIVE_PERSON',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Refleksiva posesivo «sia» nur por 3-a persono',
+              message: `«sia» estas nur por 3-a persono; post «${cur.text}» uzu «${fix}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2v. Intransitive -iĝ- verb cannot take a direct accusative object ("fariĝis instruiston" -> "instruisto")
+      if (
+        cur.lower.length >= 6 &&
+        /iĝ(?:as|is|os|us|i|u)$/.test(cur.lower) &&
+        next &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_IGXI_ACCUSATIVE')
+      ) {
+        const timeAcc = /^(?:tagon|nokton|jaron|monaton|semajnon|horon|minutojn|horojn|tagojn|fojon|fojojn)$/;
+        if ((isAccusativeNounOrAdj(next.lower) && !timeAcc.test(next.lower)) || NOM_PRONOUN_TO_ACC[next.lower] === undefined && /^(?:min|vin|lin|ŝin|ĝin|nin|ilin)$/.test(next.lower)) {
+          const fix = /^(?:min|vin|lin|ŝin|ĝin|nin|ilin)$/.test(next.lower)
+            ? `kun ${stripAccusative(next.text)}`
+            : stripAccusative(next.text);
+          diagnostics.push({
+            ruleId: 'EO_IGXI_ACCUSATIVE',
+            category: 'grammar',
+            offset: baseOffset + next.offset,
+            length: next.length,
+            title: 'Netransitiva verbo (-iĝ-) sen akuzativo',
+            message: `Verbo kun «-iĝ-» («${cur.text}») estas netransitiva kaj ne prenas rektan objekton (-n).`,
+            replacements: [fix],
+            matchedText: next.text,
+            source: 'local',
+          });
+        }
+      }
+
+      // 2w. English phrasal-verb calques: "serĉi por", "atendi por", "aŭskulti al", "enamiĝi kun"
+      if (next && isSimpleGap(segmentText, cur, next) && !params.ignoredRules.has('EO_PHRASAL_CALQUE')) {
+        if (
+          (/^(?:serĉ|atend)(?:as|is|os|us|i|u)$/.test(cur.lower) && next.lower === 'por') ||
+          (/^aŭskult(?:as|is|os|us|i|u)$/.test(cur.lower) && next.lower === 'al')
+        ) {
+          const spanOffset = cur.offset;
+          const spanLen = next.offset + next.length - cur.offset;
+          diagnostics.push({
+            ruleId: 'EO_PHRASAL_CALQUE',
+            category: 'grammar',
+            offset: baseOffset + spanOffset,
+            length: spanLen,
+            title: 'Anglismo kun prepozicio',
+            message: `«${cur.text}» jam estas transitiva; ne aldonu «${next.text}» (uzu rekte akuzativon).`,
+            replacements: [cur.text],
+            matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+            source: 'local',
+          });
+        } else if (/^enamiĝ(?:as|is|os|us|i|u)$/.test(cur.lower) && next.lower === 'kun') {
+          const spanOffset = cur.offset;
+          const spanLen = next.offset + next.length - cur.offset;
+          diagnostics.push({
+            ruleId: 'EO_PHRASAL_CALQUE',
+            category: 'grammar',
+            offset: baseOffset + spanOffset,
+            length: spanLen,
+            title: 'Prepozicio post «enamiĝi»',
+            message: 'En Esperanto oni enamiĝas «al» aŭ «en» iu(n), ne «kun».',
+            replacements: [`${cur.text} al`, `${cur.text} en`],
+            matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+            source: 'local',
+          });
+        }
+      }
+
+      // 2x. Idiom calques: "fari sencon", "preni foton/bildon", "preni duŝon"
+      if (next && isSimpleGap(segmentText, cur, next) && !params.ignoredRules.has('EO_IDIOM_CALQUE')) {
+        if (/^far(?:as|is|os|us|i|u)$/.test(cur.lower) && next.lower === 'sencon') {
+          const ending = cur.lower.slice(3);
+          const fix = `${matchCase(cur.text, 'hav' + ending)} ${next.text}`;
+          diagnostics.push({
+            ruleId: 'EO_IDIOM_CALQUE',
+            category: 'style',
+            offset: baseOffset + cur.offset,
+            length: next.offset + next.length - cur.offset,
+            title: 'Anglismo: «havi sencon»',
+            message: `En Esperanto oni diras «${fix}» anstataŭ «${cur.text} ${next.text}».`,
+            replacements: [fix],
+            matchedText: segmentText.slice(cur.offset, next.offset + next.length),
+            source: 'local',
+          });
+        } else if (/^pren(?:as|is|os|us|i|u)$/.test(cur.lower) && (next.lower === 'foton' || next.lower === 'bildon')) {
+          const ending = cur.lower.slice(4);
+          const fix = `${matchCase(cur.text, 'far' + ending)} ${next.text}`;
+          diagnostics.push({
+            ruleId: 'EO_IDIOM_CALQUE',
+            category: 'style',
+            offset: baseOffset + cur.offset,
+            length: next.offset + next.length - cur.offset,
+            title: 'Anglismo: «fari foton»',
+            message: `En Esperanto oni diras «${fix}» anstataŭ «${cur.text} ${next.text}».`,
+            replacements: [fix],
+            matchedText: segmentText.slice(cur.offset, next.offset + next.length),
+            source: 'local',
+          });
+        } else if (/^pren(?:as|is|os|us|i|u)$/.test(cur.lower) && next.lower === 'duŝon') {
+          const ending = cur.lower.slice(4);
+          const fix = `${matchCase(cur.text, 'duŝ' + ending)} sin`;
+          diagnostics.push({
+            ruleId: 'EO_IDIOM_CALQUE',
+            category: 'style',
+            offset: baseOffset + cur.offset,
+            length: next.offset + next.length - cur.offset,
+            title: 'Anglismo: «duŝi sin»',
+            message: `En Esperanto oni diras «${fix}» anstataŭ «${cur.text} ${next.text}».`,
+            replacements: [fix],
+            matchedText: segmentText.slice(cur.offset, next.offset + next.length),
+            source: 'local',
+          });
+        }
+      }
+
+      // 2y. Greetings & wishes missing -n ("Bona mateno!" -> "Bonan matenon!", "Feliĉa naskiĝtago!" -> "Feliĉan naskiĝtagon!")
+      if (
+        cur.isSentenceStart &&
+        next &&
+        isSimpleGap(segmentText, cur, next) &&
+        ((cur.lower === 'bona' && /^(?:mateno|tago|vespero|nokto|apetito|ŝanco|vojaĝo)$/.test(next.lower)) ||
+          (cur.lower === 'feliĉa' && /^(?:naskiĝtago|jaro|kristnasko)$/.test(next.lower))) &&
+        !(next2 && isSimpleGap(segmentText, next, next2) && /^(?:estas|estis|estos)$/.test(next2.lower)) &&
+        !params.ignoredRules.has('EO_GREETING_ACCUSATIVE')
+      ) {
+        const spanOffset = cur.offset;
+        const spanLen = next.offset + next.length - cur.offset;
+        const fix = `${cur.text}n ${next.text}n`;
+        diagnostics.push({
+          ruleId: 'EO_GREETING_ACCUSATIVE',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: 'Saluto/bondeziro en akuzativo (-n)',
+          message: `Bondeziroj uzas akuzativon: «${fix}».`,
+          replacements: [fix],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2z. "ĉiu" + plural noun ("ĉiu homoj" -> "ĉiuj homoj") and "ĉiuj" + singular noun ("ĉiuj homo" -> "ĉiu homo")
+      if (next && isSimpleGap(segmentText, cur, next) && isNoun(next.lower) && !params.ignoredRules.has('EO_CX_AGREEMENT')) {
+        if (cur.lower === 'ĉiu' && /ojn?$/.test(next.lower)) {
+          const fix = matchCase(cur.text, 'ĉiuj' + (next.lower.endsWith('ojn') ? 'n' : ''));
+          diagnostics.push({
+            ruleId: 'EO_CX_AGREEMENT',
+            category: 'grammar',
+            offset: baseOffset + cur.offset,
+            length: cur.length,
+            title: 'Plurala «ĉiuj»',
+            message: `Antaŭ plurala substantivo «${next.text}» uzu «${fix}».`,
+            replacements: [fix],
+            matchedText: cur.text,
+            source: 'local',
+          });
+        } else if (cur.lower === 'ĉiuj' && /on?$/.test(next.lower) && !/ojn?$/.test(next.lower)) {
+          const fix = matchCase(cur.text, 'ĉiu' + (next.lower.endsWith('on') ? 'n' : ''));
+          diagnostics.push({
+            ruleId: 'EO_CX_AGREEMENT',
+            category: 'grammar',
+            offset: baseOffset + cur.offset,
+            length: cur.length,
+            title: 'Singulara «ĉiu»',
+            message: `Antaŭ singulara substantivo «${next.text}» uzu «${fix}».`,
+            replacements: [fix],
+            matchedText: cur.text,
+            source: 'local',
+          });
+        }
+      }
+
+      // 2aa. "por" + pronoun + finite verb ("por mi iras" -> "por ke mi iru") & "ke ĉu" redundancy
+      if (
+        cur.lower === 'por' &&
+        next &&
+        NOM_PRONOUNS_SET.has(next.lower) &&
+        next2 &&
+        isSimpleGap(segmentText, cur, next) &&
+        isSimpleGap(segmentText, next, next2) &&
+        /(?:as|is|os)$/.test(next2.lower) &&
+        !params.ignoredRules.has('EO_POR_KE')
+      ) {
+        const spanOffset = cur.offset;
+        const spanLen = next2.offset + next2.length - cur.offset;
+        const uVerb = next2.text.slice(0, -2) + 'u';
+        const fix = `${cur.text} ke ${next.text} ${uVerb}`;
+        diagnostics.push({
+          ruleId: 'EO_POR_KE',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: '«por ke» kun volitivo (-u)',
+          message: `Antaŭ subjekto + verbo uzu «${fix}».`,
+          replacements: [fix],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      if (
+        cur.lower === 'ke' &&
+        next &&
+        next.lower === 'ĉu' &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_KE_CXU')
+      ) {
+        const spanOffset = cur.offset;
+        const spanLen = next.offset + next.length - cur.offset;
+        diagnostics.push({
+          ruleId: 'EO_KE_CXU',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: 'Superflua «ke» antaŭ «ĉu»',
+          message: 'En Esperanto oni ne uzas «ke» antaŭ «ĉu».',
+          replacements: [next.text],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2ab. "esti" + infinitive ("Mi estas manĝi" -> "Mi manĝas")
+      if (
+        i > 0 &&
+        NOM_PRONOUNS_SET.has(tokens[i - 1].lower) &&
+        COPULA_VERBS.has(cur.lower) &&
+        next &&
+        isSimpleGap(segmentText, cur, next) &&
+        next.lower.length >= 4 &&
+        next.lower.endsWith('i') &&
+        !NOM_PRONOUNS_SET.has(next.lower) &&
+        !NON_ACCUSATIVE_PREPS.has(next.lower) &&
+        !params.ignoredRules.has('EO_ESTI_INFINITIVE')
+      ) {
+        const tenseEnd = cur.lower.slice(-2);
+        const fix = next.text.slice(0, -1) + (tenseEnd === 'is' || tenseEnd === 'os' || tenseEnd === 'us' ? tenseEnd : 'as');
+        const spanOffset = cur.offset;
+        const spanLen = next.offset + next.length - cur.offset;
+        diagnostics.push({
+          ruleId: 'EO_ESTI_INFINITIVE',
+          category: 'grammar',
+          offset: baseOffset + spanOffset,
+          length: spanLen,
+          title: 'Verbotempo anstataŭ «esti» + infinitivo',
+          message: `En Esperanto oni ne uzas «${cur.text}» + infinitivo; uzu «${fix}».`,
+          replacements: [fix],
+          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+          source: 'local',
+        });
+      }
+
+      // 2ac. Tense adverb mismatch: "Hieraŭ mi iras" -> "iris"; "Morgaŭ mi iris" -> "iros"
+      if (
+        (cur.lower === 'hieraŭ' || cur.lower === 'morgaŭ') &&
+        next &&
+        NOM_PRONOUNS_SET.has(next.lower) &&
+        next2 &&
+        isSimpleGap(segmentText, cur, next) &&
+        isSimpleGap(segmentText, next, next2) &&
+        next2.lower.length >= 4 &&
+        !params.ignoredRules.has('EO_TENSE_ADVERB')
+      ) {
+        if (cur.lower === 'hieraŭ' && /(?:as|os)$/.test(next2.lower)) {
+          const fix = next2.text.slice(0, -2) + 'is';
+          diagnostics.push({
+            ruleId: 'EO_TENSE_ADVERB',
+            category: 'grammar',
+            offset: baseOffset + next2.offset,
+            length: next2.length,
+            title: 'Pasinteco (-is) kun «hieraŭ»',
+            message: `Post «${cur.text}» oni kutime uzas pasintecon (-is): «${fix}».`,
+            replacements: [fix],
+            matchedText: next2.text,
+            source: 'local',
+          });
+        } else if (cur.lower === 'morgaŭ' && next2.lower.endsWith('is')) {
+          const fix = next2.text.slice(0, -2) + 'os';
+          diagnostics.push({
+            ruleId: 'EO_TENSE_ADVERB',
+            category: 'grammar',
+            offset: baseOffset + next2.offset,
+            length: next2.length,
+            title: 'Futuro (-os) kun «morgaŭ»',
+            message: `Post «${cur.text}» oni kutime uzas futuron (-os): «${fix}».`,
+            replacements: [fix],
+            matchedText: next2.text,
+            source: 'local',
+          });
+        }
+      }
+
+      // 2ad. Inanimate passive participle ("libro estas leganta" -> "legata", "laboro estas faronta" -> "farota")
+      if (
+        /^(?:libro|letero|artikolo|teksto|laboro|projekto|mesaĝo|domo|tasko)$/.test(cur.lower) &&
+        next &&
+        COPULA_VERBS.has(next.lower) &&
+        next2 &&
+        isSimpleGap(segmentText, cur, next) &&
+        isSimpleGap(segmentText, next, next2) &&
+        /(?:anta|onta)$/.test(next2.lower) &&
+        !params.ignoredRules.has('EO_PARTICIPLE_VOICE')
+      ) {
+        const fix = next2.text.replace(/([ao])nta$/i, '$1ta');
+        diagnostics.push({
+          ruleId: 'EO_PARTICIPLE_VOICE',
+          category: 'grammar',
+          offset: baseOffset + next2.offset,
+          length: next2.length,
+          title: 'Pasiva participo (-ata/-ota)',
+          message: `«${cur.text}» ricevas la agon; uzu pasivan participon «${fix}».`,
+          replacements: [fix],
+          matchedText: next2.text,
+          source: 'local',
+        });
+      }
+
+      // 2ae. Context-gated confusable: "koni" + "ke" -> "scii"
+      if (
+        /^kon(?:as|is|os|us|i)$/.test(cur.lower) &&
+        next &&
+        next.lower === 'ke' &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_KONI_SCII')
+      ) {
+        const fix = matchCase(cur.text, 'sci' + cur.lower.slice(3));
+        diagnostics.push({
+          ruleId: 'EO_KONI_SCII',
+          category: 'grammar',
+          offset: baseOffset + cur.offset,
+          length: cur.length,
+          title: '«scii» anstataŭ «koni» antaŭ «ke»',
+          message: `Antaŭ subfrazo «ke ...» oni uzas «${fix}» (scii fakton), ne «koni».`,
+          replacements: [fix],
+          matchedText: cur.text,
+          source: 'local',
+        });
+      }
     }
   }
 
@@ -1273,6 +1739,69 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
           source: 'local',
         });
       }
+    }
+  }
+
+  // 4. Capitalization checks (unless ignoreCase is enabled)
+  if (!rules.ignoreCase && !params.ignoredRules.has('EO_CASE')) {
+    for (const tok of tokens) {
+      if (
+        tok.isSentenceStart &&
+        tok.text.length >= 2 &&
+        tok.text[0] === tok.text[0].toLowerCase() &&
+        tok.text[0] !== tok.text[0].toUpperCase()
+      ) {
+        const cap = tok.text[0].toUpperCase() + tok.text.slice(1);
+        diagnostics.push({
+          ruleId: 'EO_CASE',
+          category: 'punctuation',
+          offset: baseOffset + tok.offset,
+          length: tok.length,
+          title: 'Majusklo komence de frazo',
+          message: `Komencu la frazon per majusklo: «${cap}».`,
+          replacements: [cap],
+          matchedText: tok.text,
+          source: 'local',
+        });
+      }
+    }
+  }
+
+  // 5. Punctuation & spacing hygiene (Violkolora — unless ignorePunctuation is enabled)
+  if (!rules.ignorePunctuation && !params.ignoredRules.has('EO_PUNCTUATION')) {
+    // Space before punctuation: "morgaŭ ?" or "pomojn ,"
+    const spaceBeforePunctRe = /([a-zA-ZĉĝĥĵŝŭĈĜĤĴŜŬ0-9])([ \t]+)([.,!?;:])/g;
+    let pm: RegExpExecArray | null;
+    while ((pm = spaceBeforePunctRe.exec(segmentText)) !== null) {
+      const fix = pm[1] + pm[3];
+      diagnostics.push({
+        ruleId: 'EO_PUNCTUATION',
+        category: 'punctuation',
+        offset: baseOffset + pm.index,
+        length: pm[0].length,
+        title: 'Spaco antaŭ interpunkcio',
+        message: `Forigu la spacon antaŭ «${pm[3]}».`,
+        replacements: [fix],
+        matchedText: pm[0],
+        source: 'local',
+      });
+    }
+
+    // Missing question mark on "Ĉu ..." sentence ending with "."
+    const cxuDotRe = /(?:^|[.!?]\s+)(Ĉu\b[^.!?]{2,140})\./g;
+    while ((pm = cxuDotRe.exec(segmentText)) !== null) {
+      const qOffset = pm.index + pm[0].length - 1;
+      diagnostics.push({
+        ruleId: 'EO_PUNCTUATION',
+        category: 'punctuation',
+        offset: baseOffset + qOffset,
+        length: 1,
+        title: 'Mankas demandosigno (?)',
+        message: 'Demando komencita per «Ĉu» kutime finiĝas per demandosigno (?).',
+        replacements: ['?'],
+        matchedText: '.',
+        source: 'local',
+      });
     }
   }
 

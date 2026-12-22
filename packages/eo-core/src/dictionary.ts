@@ -50,7 +50,7 @@ export const MODERN_REVO_ROOTS = new Set([
   'elŝut', 'alŝut', 'afiŝ', 'ligil', 'etendaĵ', 'servil', 'datum', 'datumbaz',
   'klavar', 'ekran', 'mus', 'bateri', 'ŝarg', 'vifi', 'bludent', 'sendrat',
   'mojos', 'krokodil', 'gugl', 'viki', 'meme', 'bitmon', 'blokoĉen', 'algoritm',
-  'kodo', 'kod', 'kript', 'nub', 'profil', 'babilej', 'babil', 'mesaĝil',
+  'kodo', 'kod', 'kodum', 'kript', 'nub', 'profil', 'babilej', 'babil', 'mesaĝil',
   'tuŝekran', 'klak', 'duobla', 'rulum', 'kopi', 'alglu', 'tonduj', 'sistemplet',
   'korektil', 'parolsintezil', 'transskribil', 'lingvohelpil', 'vortar', 'gramatik',
 ]);
@@ -168,6 +168,7 @@ const NON_EO_LETTER_RE = /[qwyx]/i;
 const ONLY_EO_LETTERS_RE = /^[a-zĉĝĥĵŝŭ]+$/i;
 const BLOCKED_FALSE_COMPOUNDS = new Set([
   'mistapas', 'mistapis', 'mistapos', 'mistapi', 'mistapus',
+  'ambaŭj', 'ambaŭn', 'kelkajfoje', 'lingvoĵo', 'komencigi',
 ]);
 
 /**

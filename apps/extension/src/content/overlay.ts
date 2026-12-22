@@ -328,7 +328,14 @@ export class UnderlineLayer {
       }
       .ko-ul.style::after {
         height: 0;
+        border-bottom: 2px dotted #16a34a;
+      }
+      .ko-ul.unknown::after {
+        height: 0;
         border-bottom: 2px dotted #d97706;
+      }
+      .ko-ul.punctuation::after {
+        background: #7c3aed;
       }
     `;
     this.container = document.createElement('div');

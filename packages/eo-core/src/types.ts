@@ -1,6 +1,6 @@
 import type { UserTypoProfile } from './typo-learner.js';
 
-export type DiagnosticCategory = 'spelling' | 'grammar' | 'style';
+export type DiagnosticCategory = 'spelling' | 'grammar' | 'style' | 'unknown' | 'punctuation';
 
 export type CheckMode = 'auto' | 'on' | 'off';
 
