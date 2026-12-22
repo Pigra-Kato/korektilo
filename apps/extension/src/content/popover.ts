@@ -57,7 +57,7 @@ export class FixPopover {
       .ko-chip {
         appearance: none;
         border: none;
-        background: #f2f6f3;
+        background: transparent;
         color: #1c2420;
         font-family: inherit;
         font-size: 13px;
@@ -66,18 +66,11 @@ export class FixPopover {
         border-radius: 999px;
         cursor: pointer;
         white-space: nowrap;
-        transition: background 0.13s ease, color 0.13s ease, transform 0.12s ease;
+        transition: background 0.13s ease, color 0.13s ease;
       }
-      .ko-chip.primary {
-        background: #298742;
-        color: #ffffff;
-      }
-      .ko-chip.primary:hover {
-        background: #217036;
-      }
-      .ko-chip:not(.primary):hover {
-        background: #298742;
-        color: #ffffff;
+      .ko-chip:hover {
+        background: #f2f6f3;
+        color: #1c2420;
       }
       .ko-empty {
         font-size: 12px;
@@ -109,10 +102,10 @@ export class FixPopover {
     this.bubble.textContent = '';
 
     if (d.replacements.length > 0) {
-      d.replacements.slice(0, 3).forEach((rep, idx) => {
+      d.replacements.slice(0, 3).forEach((rep) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = idx === 0 ? 'ko-chip primary' : 'ko-chip';
+        btn.className = 'ko-chip';
         btn.textContent = rep;
         btn.title = d.message;
         btn.addEventListener('mousedown', (e) => {

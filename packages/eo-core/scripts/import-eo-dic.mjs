@@ -21,15 +21,24 @@ async function main() {
   for (let i = 1; i < lines.length; i++) {
     const raw = lines[i].trim();
     if (!raw || raw.startsWith('#')) continue;
-    const [wordPart] = raw.split('/');
+    const slashIdx = raw.indexOf('/');
+    const hasAffixFlags = slashIdx !== -1;
+    const wordPart = hasAffixFlags ? raw.slice(0, slashIdx) : raw;
     const clean = wordPart.trim().toLowerCase();
     if (!clean || clean.length < 2) continue;
     if (!/^[a-zĉĝĥĵŝŭ]+$/.test(clean)) continue;
 
-    exactWords.add(clean);
-    const stem = clean.replace(endingRe, '');
-    if (stem.length >= 2 && stem !== clean) {
-      roots.add(stem);
+    if (hasAffixFlags) {
+      // Hunspell entries with /flags are stems that require an ending; do NOT add bare stems to exactWords
+      const stem = clean.replace(endingRe, '');
+      if (stem.length >= 2) roots.add(stem);
+      if (endingRe.test(clean)) exactWords.add(clean);
+    } else {
+      exactWords.add(clean);
+      const stem = clean.replace(endingRe, '');
+      if (stem.length >= 2 && stem !== clean) {
+        roots.add(stem);
+      }
     }
   }
 
