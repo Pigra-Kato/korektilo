@@ -39,6 +39,7 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
   const mode = options.mode ?? 'auto';
   const xSystem = options.xSystem ?? true;
   const includeStyle = options.includeStyle ?? true;
+  const rules = options.rules ?? {};
   const ltUrl = options.languageToolUrl === undefined ? DEFAULT_LT_URL : options.languageToolUrl;
   const ltTimeoutMs = options.languageToolTimeoutMs ?? 2000;
 
@@ -85,29 +86,44 @@ export async function checkText(text: string, options: CheckOptions = {}): Promi
     const conv = xSystem ? xSystemToUnicode(seg.text) : null;
     const unicodeSeg = conv ? conv.unicode : seg.text;
 
-    let segDiags: Diagnostic[] | null = null;
+    let segDiags: Diagnostic[] = [];
+    let ltDiags: Diagnostic[] | null = null;
     if (ltUrl) {
-      segDiags = await checkWithLanguageTool(
+      ltDiags = await checkWithLanguageTool(
         unicodeSeg,
         0,
         ltUrl,
         ltTimeoutMs,
         userDict,
         ignoredRules,
-        includeStyle,
+        includeStyle && !rules.ignoreWordChoice,
       );
-      if (segDiags !== null) {
+      if (ltDiags !== null) {
         engineUsed = 'languagetool';
+        // Apply user rule-category filters to full-engine results too
+        segDiags = ltDiags.filter((d) => {
+          const rid = d.ruleId.toUpperCase();
+          if (rules.ignoreGrammar && d.category === 'grammar') return false;
+          if (rules.ignoreCase && (rid.includes('UPPERCASE') || rid.includes('MAJUSKL') || rid.includes('CASE'))) return false;
+          if (rules.ignorePunctuation && (rid.includes('COMMA') || rid.includes('KOMO') || rid.includes('PUNCT') || rid.includes('WHITESPACE'))) return false;
+          if (rules.ignoreUnknownWithoutSuggestions && d.category === 'spelling' && d.replacements.length === 0) return false;
+          if (rules.ignoreApostropheHyphen && (rid.includes('APOSTROF') || rid.includes('STREK') || rid.includes('HYPHEN'))) return false;
+          if (rules.ignoreWordChoice && d.category === 'style') return false;
+          return true;
+        });
       }
     }
 
-    if (segDiags === null) {
-      segDiags = runLocalRules(unicodeSeg, 0, {
-        includeStyle,
-        userDictionary: userDict,
-        ignoredRules,
-      });
-    }
+    // Always layer Korektilo's own Esperanto grammar & false-friend rules on top
+    // (skipping local spelling if the full Hunspell engine already checked spelling)
+    const localDiags = runLocalRules(unicodeSeg, 0, {
+      includeStyle,
+      rules,
+      userDictionary: userDict,
+      ignoredRules,
+      skipSpelling: ltDiags !== null,
+    });
+    segDiags = [...segDiags, ...localDiags];
 
     for (const d of segDiags) {
       if (conv && conv.hadXSystem) {

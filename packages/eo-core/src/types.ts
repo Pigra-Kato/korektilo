@@ -42,6 +42,16 @@ export interface LanguageDetectionResult {
   segments: DetectedSegment[];
 }
 
+export interface RulePreferences {
+  ignoreGrammar?: boolean;
+  ignoreCase?: boolean;
+  ignorePunctuation?: boolean;
+  ignoreUnknownWithoutSuggestions?: boolean;
+  ignoreCompoundsAndNames?: boolean;
+  ignoreWordChoice?: boolean;
+  ignoreApostropheHyphen?: boolean;
+}
+
 export interface CheckOptions {
   /** 'auto' skips non-Esperanto text; 'on' forces Esperanto checking; 'off' returns empty */
   mode?: CheckMode;
@@ -49,13 +59,15 @@ export interface CheckOptions {
   xSystem?: boolean;
   /** Include optional style / false-friend hints */
   includeStyle?: boolean;
+  /** Fine-grained rule category filters */
+  rules?: RulePreferences;
   /** User-added custom words (case-insensitive) */
   userDictionary?: Iterable<string>;
   /** Rule IDs the user chose to ignore */
   ignoredRules?: Iterable<string>;
-  /** Optional LanguageTool endpoint (default: http://localhost:8010/v2/check). Pass null to stay strictly local. */
+  /** Optional LanguageTool endpoint (default: http://127.0.0.1:8010/v2/check). Pass null to stay strictly local. */
   languageToolUrl?: string | null;
-  /** Timeout in ms when contacting local LanguageTool server */
+  /** Timeout in ms when contacting local server */
   languageToolTimeoutMs?: number;
 }
 

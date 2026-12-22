@@ -7,40 +7,72 @@ import * as esbuild from 'esbuild';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
+const buildRes = path.join(root, 'build');
 
-function generateIconPng(size) {
+/**
+ * Generates Concept #2: Botanical-green rounded squircle with a crisp white
+ * editorial fountain-pen nib (slit + circular breather hole, no star).
+ */
+function generateNibIconPng(size) {
   const raw = Buffer.alloc((size * 4 + 1) * size);
-  const cx = (size - 1) / 2;
-  const cy = (size - 1) / 2;
-  const rOuter = size * 0.46;
-
-  const distToSeg = (px, py, x1, y1, x2, y2) => {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const len2 = dx * dx + dy * dy;
-    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  const inRoundedRect = (u, v, r) => {
+    const ax = Math.max(0, Math.abs(u - 32) - (32 - r));
+    const ay = Math.max(0, Math.abs(v - 32) - (32 - r));
+    return ax * ax + ay * ay <= r * r;
+  };
+  const nibPoly = [
+    [32, 11],
+    [47, 34],
+    [40, 51],
+    [24, 51],
+    [17, 34],
+  ];
+  const inPoly = (u, v, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i];
+      const [xj, yj] = poly[j];
+      const intersect = (yi > v) !== (yj > v) && u < ((xj - xi) * (v - yi)) / (yj - yi) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+  const sample = (u, v) => {
+    if (!inRoundedRect(u, v, 17)) return [0, 0, 0, 0];
+    if (inPoly(u, v, nibPoly)) {
+      const inSlit = Math.abs(u - 32) <= 1.55 && v >= 11 && v <= 33;
+      const inHole = (u - 32) * (u - 32) + (v - 33.5) * (v - 33.5) <= 3.7 * 3.7;
+      if (inSlit || inHole) return [41, 135, 66, 255];
+      return [255, 255, 255, 255];
+    }
+    return [41, 135, 66, 255];
   };
 
+  const offsets = [0.25, 0.75];
   for (let y = 0; y < size; y++) {
     const rowStart = y * (size * 4 + 1);
     raw[rowStart] = 0;
     for (let x = 0; x < size; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (const oy of offsets) {
+        for (const ox of offsets) {
+          const u = ((x + ox) / size) * 64;
+          const v = ((y + oy) / size) * 64;
+          const [sr, sg, sb, sa] = sample(u, v);
+          r += sr * (sa / 255);
+          g += sg * (sa / 255);
+          b += sb * (sa / 255);
+          a += sa;
+        }
+      }
       const idx = rowStart + 1 + x * 4;
-      const dx = x - cx;
-      const dy = y - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= rOuter) {
-        const nx = dx / rOuter;
-        const ny = dy / rOuter;
-        const d1 = distToSeg(nx, ny, -0.42, 0.02, -0.10, 0.34);
-        const d2 = distToSeg(nx, ny, -0.10, 0.34, 0.44, -0.30);
-        const isCheck = Math.min(d1, d2) <= 0.16;
-        const aa = Math.max(0, Math.min(1, (rOuter - dist) * 1.4));
-        raw[idx] = isCheck ? 255 : 41;
-        raw[idx + 1] = isCheck ? 255 : 135;
-        raw[idx + 2] = isCheck ? 255 : 66;
-        raw[idx + 3] = Math.round(255 * aa);
+      const alpha = a / 4;
+      if (alpha > 0) {
+        const premul = alpha / 255;
+        raw[idx] = Math.round(r / 4 / premul);
+        raw[idx + 1] = Math.round(g / 4 / premul);
+        raw[idx + 2] = Math.round(b / 4 / premul);
+        raw[idx + 3] = Math.round(alpha);
       }
     }
   }
@@ -83,6 +115,7 @@ fs.mkdirSync(path.join(dist, 'main'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'preload'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'renderer'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
+fs.mkdirSync(buildRes, { recursive: true });
 
 await Promise.all([
   esbuild.build({
@@ -102,9 +135,7 @@ await Promise.all([
     outfile: path.join(dist, 'preload', 'index.js'),
   }),
   esbuild.build({
-    entryPoints: [
-      path.join(root, 'src', 'renderer', 'editor.ts'),
-    ],
+    entryPoints: [path.join(root, 'src', 'renderer', 'editor.ts')],
     bundle: true,
     platform: 'browser',
     format: 'esm',
@@ -114,6 +145,8 @@ await Promise.all([
 ]);
 
 fs.copyFileSync(path.join(root, 'src', 'renderer', 'index.html'), path.join(dist, 'renderer', 'index.html'));
-fs.writeFileSync(path.join(dist, 'assets', 'icon.png'), generateIconPng(256));
+const icon256 = generateNibIconPng(256);
+fs.writeFileSync(path.join(dist, 'assets', 'icon.png'), icon256);
+fs.writeFileSync(path.join(buildRes, 'icon.png'), icon256);
 
 console.log('Built Korektilo desktop app in apps/desktop/dist');

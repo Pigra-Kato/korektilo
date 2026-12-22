@@ -15,16 +15,16 @@ import {
   DEFAULT_LT_URL,
   type CheckMode,
   type CheckResult,
+  type RulePreferences,
 } from '@korektilo/eo-core';
 import { LanguageToolManager } from './lt-manager.js';
-
-export type UiLang = 'eo' | 'en';
 
 interface DesktopSettings {
   mode: CheckMode;
   xSystem: boolean;
-  uiLang: UiLang;
   autoStart: boolean;
+  highContrast: boolean;
+  rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
 }
@@ -32,8 +32,9 @@ interface DesktopSettings {
 const DEFAULT_SETTINGS: DesktopSettings = {
   mode: 'auto',
   xSystem: true,
-  uiLang: 'eo',
   autoStart: true,
+  highContrast: false,
+  rules: {},
   userDictionary: [],
   ignoredRules: [],
 };
@@ -54,11 +55,12 @@ function loadSettings(): DesktopSettings {
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      rules: { ...(parsed.rules ?? {}) },
       userDictionary: Array.isArray(parsed.userDictionary) ? parsed.userDictionary : [],
       ignoredRules: Array.isArray(parsed.ignoredRules) ? parsed.ignoredRules : [],
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, rules: {} };
   }
 }
 
@@ -136,19 +138,16 @@ function showEditor(): void {
 function updateTrayMenu(): void {
   if (!tray) return;
   const settings = loadSettings();
-  const isEn = settings.uiLang === 'en';
   const st = ltManager.getStatus();
-  const statusLabel = st.running
-    ? isEn ? 'Status: Connected' : 'Stato: Konektita'
-    : isEn ? 'Status: Basic mode' : 'Stato: Baza motoro';
+  const statusLabel = st.running ? 'Stato: Konektita' : 'Stato: Baza motoro';
 
   const menu = Menu.buildFromTemplate([
     { label: 'Korektilo', enabled: false },
     { label: statusLabel, enabled: false },
     { type: 'separator' },
-    { label: isEn ? 'Open Korektilo' : 'Malfermi Korektilon', click: () => showEditor() },
+    { label: 'Malfermi Korektilon', click: () => showEditor() },
     {
-      label: isEn ? 'Start automatically at login' : 'Lanĉi aŭtomate ĉe starto',
+      label: 'Lanĉi aŭtomate ĉe starto',
       type: 'checkbox',
       checked: settings.autoStart,
       click: (item) => {
@@ -161,7 +160,7 @@ function updateTrayMenu(): void {
     { type: 'separator' },
     { label: 'pigrakato.com', click: () => void shell.openExternal('https://pigrakato.com') },
     {
-      label: isEn ? 'Quit' : 'Eliri',
+      label: 'Eliri',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -183,7 +182,12 @@ function setupIpc(): void {
   ipcMain.handle('korektilo:getSettings', () => loadSettings());
 
   ipcMain.handle('korektilo:updateSettings', (_e, patch: Partial<DesktopSettings>) => {
-    const updated = { ...loadSettings(), ...patch };
+    const current = loadSettings();
+    const updated: DesktopSettings = {
+      ...current,
+      ...patch,
+      rules: patch.rules ? { ...current.rules, ...patch.rules } : current.rules,
+    };
     saveSettings(updated);
     if (patch.autoStart !== undefined) {
       syncAutoStart(updated.autoStart);
@@ -199,6 +203,14 @@ function setupIpc(): void {
       current.userDictionary = [...current.userDictionary, clean];
       saveSettings(current);
     }
+    return current;
+  });
+
+  ipcMain.handle('korektilo:removeWord', (_e, word: string) => {
+    const current = loadSettings();
+    const clean = word.trim().toLowerCase();
+    current.userDictionary = current.userDictionary.filter((w) => w !== clean);
+    saveSettings(current);
     return current;
   });
 
@@ -219,6 +231,7 @@ function setupIpc(): void {
       mode: settings.mode,
       xSystem: settings.xSystem,
       includeStyle: true,
+      rules: settings.rules,
       userDictionary: settings.userDictionary,
       ignoredRules: settings.ignoredRules,
       languageToolUrl: DEFAULT_LT_URL,
@@ -238,7 +251,6 @@ function setupIpc(): void {
   });
 }
 
-// Ensure single instance so port 8010 and tray icon don't duplicate
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -255,7 +267,6 @@ if (!gotLock) {
     const startHidden = process.argv.includes('--hidden');
     mainWindow = createMainWindow(startHidden);
 
-    // Boot bundled Esperanto engine in the background
     void ltManager.start().then(() => {
       updateTrayMenu();
       mainWindow?.webContents.send('status:changed', ltManager.getStatus());

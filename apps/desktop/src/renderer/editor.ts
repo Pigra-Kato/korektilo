@@ -1,12 +1,11 @@
-import type { CheckMode, CheckResult, Diagnostic } from '@korektilo/eo-core';
-
-type UiLang = 'eo' | 'en';
+import type { CheckMode, CheckResult, Diagnostic, RulePreferences } from '@korektilo/eo-core';
 
 interface DesktopSettings {
   mode: CheckMode;
   xSystem: boolean;
-  uiLang: UiLang;
   autoStart: boolean;
+  highContrast: boolean;
+  rules: RulePreferences;
   userDictionary: string[];
   ignoredRules: string[];
 }
@@ -21,6 +20,7 @@ interface KorektiloBridge {
   getSettings(): Promise<DesktopSettings>;
   updateSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
   addWord(word: string): Promise<DesktopSettings>;
+  removeWord(word: string): Promise<DesktopSettings>;
   ignoreRule(ruleId: string): Promise<DesktopSettings>;
   getStatus(): Promise<LtStatus>;
   check(text: string): Promise<CheckResult>;
@@ -30,153 +30,113 @@ interface KorektiloBridge {
   onSettingsChanged(cb: (settings: DesktopSettings) => void): void;
 }
 
-const STRINGS: Record<UiLang, {
-  modeAuto: string;
-  modeOn: string;
-  modeOff: string;
-  xSystem: string;
-  autoStart: string;
-  connected: string;
-  basic: string;
-  coffee: string;
-  placeholder: string;
-  copyTitle: string;
-  suggestions: string;
-  ready: string;
-  notEo: string;
-  noErrors: string;
-  noErrorsBody: string;
-  notEoBody: string;
-  emptyBody: string;
-  wordOne: string;
-  wordMany: string;
-  sugOne: string;
-  sugMany: string;
-  addWord: (w: string) => string;
-  ignoreRule: string;
-}> = {
-  eo: {
-    modeAuto: 'Reĝimo: Aŭtomata',
-    modeOn: 'Reĝimo: Ĉiam',
-    modeOff: 'Reĝimo: Malŝaltita',
-    xSystem: 'X-sistemo',
-    autoStart: 'Aŭtomata lanĉo',
-    connected: 'Konektita',
-    basic: 'Baza motoro',
-    coffee: 'Aĉetu por mi kafon',
-    placeholder: 'Tajpu aŭ algluu Esperantan tekston…',
-    copyTitle: 'Kopii tekston',
-    suggestions: 'Sugestoj',
-    ready: 'Preta',
-    notEo: 'Ne Esperanto',
-    noErrors: 'Neniu eraro',
-    noErrorsBody: 'Bonege! Neniu ortografia aŭ gramatika eraro trovita.',
-    notEoBody: 'Ĉi tiu teksto ne ŝajnas esti en Esperanto, do Korektilo silente preterpasas ĝin.',
-    emptyBody: 'Komencu tajpi en Esperanto. Alilingvaj frazoj estas aŭtomate preterpasataj.',
-    wordOne: 'vorto',
-    wordMany: 'vortoj',
-    sugOne: 'sugesto',
-    sugMany: 'sugestoj',
-    addWord: (w) => `+ Aldoni "${w}" al vortaro`,
-    ignoreRule: 'Ignori ĉi tiun regulon',
-  },
-  en: {
-    modeAuto: 'Mode: Auto',
-    modeOn: 'Mode: Always',
-    modeOff: 'Mode: Off',
-    xSystem: 'X-system',
-    autoStart: 'Start on boot',
-    connected: 'Connected',
-    basic: 'Basic mode',
-    coffee: 'Buy me a coffee',
-    placeholder: 'Type or paste Esperanto text…',
-    copyTitle: 'Copy text',
-    suggestions: 'Suggestions',
-    ready: 'Ready',
-    notEo: 'Not Esperanto',
-    noErrors: 'No issues',
-    noErrorsBody: 'Looks great! No spelling or grammar issues found.',
-    notEoBody: 'This text does not look like Esperanto, so Korektilo silently skips it.',
-    emptyBody: 'Start typing in Esperanto. Non-Esperanto sentences are skipped automatically.',
-    wordOne: 'word',
-    wordMany: 'words',
-    sugOne: 'suggestion',
-    sugMany: 'suggestions',
-    addWord: (w) => `+ Add "${w}" to dictionary`,
-    ignoreRule: 'Ignore this rule',
-  },
-};
-
 const bridge = (window as unknown as { korektilo: KorektiloBridge }).korektilo;
 
 const editor = document.getElementById('editor') as HTMLTextAreaElement;
 const wordCounter = document.getElementById('word-counter') as HTMLSpanElement;
-const panelTitle = document.getElementById('panel-title') as HTMLSpanElement;
 const diagCount = document.getElementById('diag-count') as HTMLSpanElement;
 const diagList = document.getElementById('diag-list') as HTMLDivElement;
 const btnMode = document.getElementById('btn-mode') as HTMLButtonElement;
 const btnX = document.getElementById('btn-x') as HTMLButtonElement;
-const btnAutoStart = document.getElementById('btn-autostart') as HTMLButtonElement;
-const btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
+const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement;
 const btnCopy = document.getElementById('btn-copy') as HTMLButtonElement;
 const copySvg = document.getElementById('copy-svg') as unknown as SVGElement;
 const checkSvg = document.getElementById('check-svg') as unknown as SVGElement;
 const btnCoffee = document.getElementById('btn-coffee') as HTMLButtonElement;
-const coffeeLabel = document.getElementById('coffee-label') as HTMLSpanElement;
 const statusPill = document.getElementById('status-pill') as HTMLDivElement;
 const statusLabel = document.getElementById('status-label') as HTMLSpanElement;
+
+// Settings modal elements
+const settingsBackdrop = document.getElementById('settings-backdrop') as HTMLDivElement;
+const btnSettingsClose = document.getElementById('btn-settings-close') as HTMLButtonElement;
+const optAutoStart = document.getElementById('opt-autostart') as HTMLInputElement;
+const optContrast = document.getElementById('opt-contrast') as HTMLInputElement;
+const optIgnUnknown = document.getElementById('opt-ign-unknown') as HTMLInputElement;
+const optIgnCase = document.getElementById('opt-ign-case') as HTMLInputElement;
+const optIgnGrammar = document.getElementById('opt-ign-grammar') as HTMLInputElement;
+const optIgnPunct = document.getElementById('opt-ign-punct') as HTMLInputElement;
+const optIgnApos = document.getElementById('opt-ign-apos') as HTMLInputElement;
+const optIgnWordChoice = document.getElementById('opt-ign-wordchoice') as HTMLInputElement;
+const dictInput = document.getElementById('dict-input') as HTMLInputElement;
+const dictAddBtn = document.getElementById('dict-add-btn') as HTMLButtonElement;
+const dictTags = document.getElementById('dict-tags') as HTMLDivElement;
 
 let settings: DesktopSettings = {
   mode: 'auto',
   xSystem: true,
-  uiLang: 'eo',
   autoStart: true,
+  highContrast: false,
+  rules: {},
   userDictionary: [],
   ignoredRules: [],
 };
 let ltStatus: LtStatus = { running: false, bundled: false, port: 8010 };
-let lastResult: CheckResult | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let reqSeq = 0;
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
 
-function t() {
-  return STRINGS[settings.uiLang ?? 'eo'];
-}
-
 function updateWordCounter(): void {
   const words = editor.value.trim() ? editor.value.trim().split(/\s+/).length : 0;
-  wordCounter.textContent = `${words} ${words === 1 ? t().wordOne : t().wordMany}`;
+  wordCounter.textContent = `${words} ${words === 1 ? 'vorto' : 'vortoj'}`;
+}
+
+function renderDictionary(): void {
+  dictTags.textContent = '';
+  if (settings.userDictionary.length === 0) {
+    const note = document.createElement('span');
+    note.style.fontSize = '12px';
+    note.style.color = '#7a8680';
+    note.textContent = 'Neniu propra vorto ankoraŭ.';
+    dictTags.appendChild(note);
+    return;
+  }
+  for (const w of settings.userDictionary) {
+    const tag = document.createElement('span');
+    tag.className = 'dict-tag';
+    tag.append(document.createTextNode(w));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = '×';
+    del.title = 'Forigi';
+    del.addEventListener('click', async () => {
+      settings = await bridge.removeWord(w);
+      renderDictionary();
+      scheduleCheck(40);
+    });
+    tag.appendChild(del);
+    dictTags.appendChild(tag);
+  }
 }
 
 function renderSettings(): void {
-  const s = t();
   btnMode.textContent =
-    settings.mode === 'auto' ? s.modeAuto : settings.mode === 'on' ? s.modeOn : s.modeOff;
+    settings.mode === 'auto'
+      ? 'Reĝimo: Aŭtomata'
+      : settings.mode === 'on'
+        ? 'Reĝimo: Ĉiam'
+        : 'Reĝimo: Malŝaltita';
   btnMode.classList.toggle('active', settings.mode !== 'off');
-  btnX.textContent = s.xSystem;
   btnX.classList.toggle('active', settings.xSystem);
-  btnAutoStart.textContent = s.autoStart;
-  btnAutoStart.classList.toggle('active', settings.autoStart);
-  btnLang.textContent = (settings.uiLang ?? 'eo').toUpperCase();
-  coffeeLabel.textContent = s.coffee;
-  editor.placeholder = s.placeholder;
-  btnCopy.title = s.copyTitle;
-  btnCopy.setAttribute('aria-label', s.copyTitle);
-  panelTitle.textContent = s.suggestions;
-  updateWordCounter();
-  renderStatus();
-  if (lastResult) renderResult(lastResult);
+  document.body.classList.toggle('high-contrast', Boolean(settings.highContrast));
+
+  optAutoStart.checked = Boolean(settings.autoStart);
+  optContrast.checked = Boolean(settings.highContrast);
+  optIgnUnknown.checked = Boolean(settings.rules?.ignoreUnknownWithoutSuggestions);
+  optIgnCase.checked = Boolean(settings.rules?.ignoreCase);
+  optIgnGrammar.checked = Boolean(settings.rules?.ignoreGrammar);
+  optIgnPunct.checked = Boolean(settings.rules?.ignorePunctuation);
+  optIgnApos.checked = Boolean(settings.rules?.ignoreApostropheHyphen);
+  optIgnWordChoice.checked = Boolean(settings.rules?.ignoreWordChoice);
+  renderDictionary();
 }
 
 function renderStatus(): void {
-  const s = t();
   if (ltStatus.running) {
     statusPill.classList.add('lt-ok');
-    statusLabel.textContent = s.connected;
+    statusLabel.textContent = 'Konektita';
   } else {
     statusPill.classList.remove('lt-ok');
-    statusLabel.textContent = s.basic;
+    statusLabel.textContent = 'Baza motoro';
   }
 }
 
@@ -188,29 +148,29 @@ function applyFix(d: Diagnostic, replacement: string): void {
 }
 
 function renderResult(res: CheckResult): void {
-  lastResult = res;
-  const s = t();
   diagList.textContent = '';
 
   if (res.skipped) {
-    diagCount.textContent = editor.value.trim() ? s.notEo : s.ready;
+    diagCount.textContent = editor.value.trim() ? 'Ne Esperanto' : 'Preta';
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = editor.value.trim() ? s.notEoBody : s.emptyBody;
+    empty.textContent = editor.value.trim()
+      ? 'Ĉi tiu teksto ne ŝajnas esti en Esperanto, do Korektilo silente preterpasas ĝin.'
+      : 'Komencu tajpi en Esperanto. Alilingvaj frazoj estas aŭtomate preterpasataj.';
     diagList.appendChild(empty);
     return;
   }
 
   if (res.diagnostics.length === 0) {
-    diagCount.textContent = s.noErrors;
+    diagCount.textContent = 'Neniu eraro';
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = s.noErrorsBody;
+    empty.textContent = 'Bonege! Neniu ortografia aŭ gramatika eraro trovita.';
     diagList.appendChild(empty);
     return;
   }
 
-  diagCount.textContent = `${res.diagnostics.length} ${res.diagnostics.length === 1 ? s.sugOne : s.sugMany}`;
+  diagCount.textContent = `${res.diagnostics.length} ${res.diagnostics.length === 1 ? 'sugesto' : 'sugestoj'}`;
 
   for (const d of res.diagnostics) {
     const item = document.createElement('div');
@@ -237,13 +197,6 @@ function renderResult(res: CheckResult): void {
     msg.textContent = d.message;
     item.appendChild(msg);
 
-    if (d.detail) {
-      const det = document.createElement('p');
-      det.className = 'diag-detail';
-      det.textContent = d.detail;
-      item.appendChild(det);
-    }
-
     if (d.replacements.length > 0) {
       const chips = document.createElement('div');
       chips.className = 'chips';
@@ -264,9 +217,10 @@ function renderResult(res: CheckResult): void {
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'link-btn';
-      addBtn.textContent = s.addWord(d.matchedText);
+      addBtn.textContent = `+ Aldoni «${d.matchedText}» al vortaro`;
       addBtn.addEventListener('click', async () => {
         settings = await bridge.addWord(d.matchedText);
+        renderDictionary();
         scheduleCheck(30);
       });
       actions.appendChild(addBtn);
@@ -274,7 +228,7 @@ function renderResult(res: CheckResult): void {
       const ignBtn = document.createElement('button');
       ignBtn.type = 'button';
       ignBtn.className = 'link-btn';
-      ignBtn.textContent = s.ignoreRule;
+      ignBtn.textContent = 'Ignori ĉi tiun regulon';
       ignBtn.addEventListener('click', async () => {
         settings = await bridge.ignoreRule(d.ruleId);
         scheduleCheck(30);
@@ -319,17 +273,6 @@ btnX.addEventListener('click', async () => {
   scheduleCheck(50);
 });
 
-btnAutoStart.addEventListener('click', async () => {
-  settings = await bridge.updateSettings({ autoStart: !settings.autoStart });
-  renderSettings();
-});
-
-btnLang.addEventListener('click', async () => {
-  const next: UiLang = settings.uiLang === 'eo' ? 'en' : 'eo';
-  settings = await bridge.updateSettings({ uiLang: next });
-  renderSettings();
-});
-
 btnCopy.addEventListener('click', async () => {
   await bridge.copy(editor.value);
   btnCopy.classList.add('copied');
@@ -347,10 +290,52 @@ btnCoffee.addEventListener('click', () => {
   void bridge.openExternal('https://pigrakato.com/#donate');
 });
 
+// Agordoj modal handlers
+btnSettings.addEventListener('click', () => settingsBackdrop.classList.add('open'));
+btnSettingsClose.addEventListener('click', () => settingsBackdrop.classList.remove('open'));
+settingsBackdrop.addEventListener('click', (e) => {
+  if (e.target === settingsBackdrop) settingsBackdrop.classList.remove('open');
+});
+
+async function updateRule(patch: Partial<RulePreferences>): Promise<void> {
+  settings = await bridge.updateSettings({ rules: { ...settings.rules, ...patch } });
+  renderSettings();
+  scheduleCheck(40);
+}
+
+optAutoStart.addEventListener('change', async () => {
+  settings = await bridge.updateSettings({ autoStart: optAutoStart.checked });
+  renderSettings();
+});
+optContrast.addEventListener('change', async () => {
+  settings = await bridge.updateSettings({ highContrast: optContrast.checked });
+  renderSettings();
+});
+optIgnUnknown.addEventListener('change', () => void updateRule({ ignoreUnknownWithoutSuggestions: optIgnUnknown.checked }));
+optIgnCase.addEventListener('change', () => void updateRule({ ignoreCase: optIgnCase.checked }));
+optIgnGrammar.addEventListener('change', () => void updateRule({ ignoreGrammar: optIgnGrammar.checked }));
+optIgnPunct.addEventListener('change', () => void updateRule({ ignorePunctuation: optIgnPunct.checked }));
+optIgnApos.addEventListener('change', () => void updateRule({ ignoreApostropheHyphen: optIgnApos.checked }));
+optIgnWordChoice.addEventListener('change', () => void updateRule({ ignoreWordChoice: optIgnWordChoice.checked }));
+
+async function addDictWord(): Promise<void> {
+  const word = dictInput.value.trim();
+  if (!word) return;
+  settings = await bridge.addWord(word);
+  dictInput.value = '';
+  renderDictionary();
+  scheduleCheck(40);
+}
+dictAddBtn.addEventListener('click', () => void addDictWord());
+dictInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') void addDictWord();
+});
+
 async function init(): Promise<void> {
   settings = await bridge.getSettings();
   ltStatus = await bridge.getStatus();
   renderSettings();
+  renderStatus();
   bridge.onStatusChanged((nextSt) => {
     ltStatus = nextSt;
     renderStatus();

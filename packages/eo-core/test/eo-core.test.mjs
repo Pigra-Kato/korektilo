@@ -94,3 +94,19 @@ test('catches missing accusative on direct object nouns and suggests real Espera
   assert.ok(!korektil.replacements.includes('korektia'), 'Must not suggest nonsense korektia');
   assert.ok(!korektil.replacements.includes('korektie'), 'Must not suggest nonsense korektie');
 });
+
+test('catches missing breve (au/eu), da vs de, reflexive subject, and honors rule filters', async () => {
+  const text = 'Sia amiko havas multe de tempo kaj ankau legas.';
+  const res = await checkText(text, { mode: 'on', languageToolUrl: null });
+  const ids = new Set(res.diagnostics.map((d) => d.ruleId));
+  assert.ok(ids.has('EO_REFLEXIVE_SUBJECT'), 'Should flag Sia in subject');
+  assert.ok(ids.has('EO_DA_DE'), 'Should flag multe de tempo -> da');
+  assert.ok(ids.has('EO_AU_EU_BREVE'), 'Should flag ankau -> ankaŭ');
+
+  const filtered = await checkText(text, {
+    mode: 'on',
+    languageToolUrl: null,
+    rules: { ignoreGrammar: true },
+  });
+  assert.ok(filtered.diagnostics.every((d) => d.category !== 'grammar'), 'ignoreGrammar should filter grammar rules');
+});

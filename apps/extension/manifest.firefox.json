@@ -7,7 +7,7 @@
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
-      "id": "korektilo@pigrakato.com",
+      "id": "{c9e4a7b2-5f81-4d3a-9e1c-7b2a6f4e8d10}",
       "strict_min_version": "109.0"
     }
   },
