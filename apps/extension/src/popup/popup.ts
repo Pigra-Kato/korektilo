@@ -1,17 +1,7 @@
-import { getExtApi, type BgRequest, type CheckMode, type ExtensionSettings, type RulePreferences } from '../shared.js';
-
-const api = getExtApi();
+import { sendBgMessage, type BgRequest, type CheckMode, type ExtensionSettings, type RulePreferences } from '../shared.js';
 
 function send<T>(msg: BgRequest): Promise<T | null> {
-  return new Promise((resolve) => {
-    api.runtime.sendMessage(msg, (res) => {
-      if (api.runtime.lastError) {
-        resolve(null);
-        return;
-      }
-      resolve((res as T) ?? null);
-    });
-  });
+  return sendBgMessage<T>(msg);
 }
 
 const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg-btn'));

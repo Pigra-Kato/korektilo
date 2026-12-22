@@ -1,4 +1,4 @@
-import { getExtApi, type BgRequest, type CheckResult, type Diagnostic } from '../shared.js';
+import { getExtApi, sendBgMessage, type BgRequest, type CheckResult, type Diagnostic } from '../shared.js';
 import {
   applyReplacement,
   getEditableText,
@@ -67,19 +67,7 @@ function getEditableRoot(el: HTMLElement): EditableElement {
 }
 
 function sendMessage<T>(msg: BgRequest): Promise<T | null> {
-  return new Promise((resolve) => {
-    try {
-      api.runtime.sendMessage(msg, (res) => {
-        if (api.runtime.lastError) {
-          resolve(null);
-          return;
-        }
-        resolve((res as T) ?? null);
-      });
-    } catch {
-      resolve(null);
-    }
-  });
+  return sendBgMessage<T>(msg);
 }
 
 let overlay: UnderlineLayer | null = null;

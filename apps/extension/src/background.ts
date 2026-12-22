@@ -2,6 +2,8 @@ import { checkText } from '@korektilo/eo-core';
 import {
   DEFAULT_SETTINGS,
   getExtApi,
+  storageGet,
+  storageSet,
   type BgRequest,
   type ExtensionSettings,
 } from './shared.js';
@@ -10,32 +12,15 @@ const api = getExtApi();
 const STORAGE_KEY = 'korektilo_settings_v1';
 
 async function loadSettings(): Promise<ExtensionSettings> {
-  return new Promise((resolve) => {
-    try {
-      api.storage.local.get(STORAGE_KEY, (data) => {
-        const stored = (data?.[STORAGE_KEY] ?? {}) as Partial<ExtensionSettings>;
-        resolve({
-          ...DEFAULT_SETTINGS,
-          ...stored,
-          rules: { ...(stored.rules ?? {}) },
-          userDictionary: Array.isArray(stored.userDictionary) ? stored.userDictionary : [],
-          ignoredRules: Array.isArray(stored.ignoredRules) ? stored.ignoredRules : [],
-        });
-      });
-    } catch {
-      resolve({ ...DEFAULT_SETTINGS });
-    }
-  });
-}
-
-async function saveSettings(settings: ExtensionSettings): Promise<void> {
-  return new Promise((resolve) => {
-    try {
-      api.storage.local.set({ [STORAGE_KEY]: settings }, () => resolve());
-    } catch {
-      resolve();
-    }
-  });
+  const data = await storageGet(STORAGE_KEY);
+  const stored = (data?.[STORAGE_KEY] ?? {}) as Partial<ExtensionSettings>;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    rules: { ...(stored.rules ?? {}) },
+    userDictionary: Array.isArray(stored.userDictionary) ? stored.userDictionary : [],
+    ignoredRules: Array.isArray(stored.ignoredRules) ? stored.ignoredRules : [],
+  };
 }
 
 async function handleMessage(msg: BgRequest): Promise<unknown> {
@@ -51,7 +36,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
       ...msg.patch,
       rules: msg.patch.rules ? { ...current.rules, ...msg.patch.rules } : current.rules,
     };
-    await saveSettings(updated);
+    await storageSet({ [STORAGE_KEY]: updated });
     return { ok: true, settings: updated };
   }
 
@@ -60,7 +45,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     const clean = msg.word.trim().toLowerCase();
     if (clean && !current.userDictionary.includes(clean)) {
       current.userDictionary = [...current.userDictionary, clean];
-      await saveSettings(current);
+      await storageSet({ [STORAGE_KEY]: current });
     }
     return { ok: true, settings: current };
   }
@@ -69,7 +54,7 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     const current = await loadSettings();
     const clean = msg.word.trim().toLowerCase();
     current.userDictionary = current.userDictionary.filter((w) => w !== clean);
-    await saveSettings(current);
+    await storageSet({ [STORAGE_KEY]: current });
     return { ok: true, settings: current };
   }
 
@@ -77,13 +62,9 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
     const current = await loadSettings();
     if (msg.ruleId && !current.ignoredRules.includes(msg.ruleId)) {
       current.ignoredRules = [...current.ignoredRules, msg.ruleId];
-      await saveSettings(current);
+      await storageSet({ [STORAGE_KEY]: current });
     }
     return { ok: true, settings: current };
-  }
-
-  if (msg.type === 'GET_STATUS') {
-    return { ok: true, ltConnected: true };
   }
 
   if (msg.type === 'CHECK_TEXT') {
@@ -103,9 +84,9 @@ async function handleMessage(msg: BgRequest): Promise<unknown> {
   return { ok: false, error: 'Unknown message type' };
 }
 
-api.runtime.onMessage.addListener((msg: BgRequest, _sender, sendResponse) => {
+api.runtime?.onMessage?.addListener((msg: BgRequest, _sender, sendResponse) => {
   handleMessage(msg)
     .then((res) => sendResponse(res))
     .catch((err) => sendResponse({ ok: false, error: String(err) }));
-  return true; // keep async message channel open
+  return true;
 });
