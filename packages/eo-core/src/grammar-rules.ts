@@ -692,14 +692,35 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         });
       }
 
-      // 2g. Transitive verb + missing accusative (-n) on pronoun or direct-object noun
+      // 2g. Transitive verb + missing accusative (-n) on pronoun, correlative, or direct-object noun
       if (
         TRANSITIVE_VERBS.has(cur.lower) &&
         next &&
         isSimpleGap(segmentText, cur, next)
       ) {
+        const nomCorrToAcc: Record<string, string> = {
+          neniu: 'neniun', nenio: 'nenion', iu: 'iun', io: 'ion',
+          ĉiu: 'ĉiun', ĉio: 'ĉion', tiu: 'tiun', tio: 'tion',
+        };
         if (NOM_PRONOUN_TO_ACC[next.lower] && !params.ignoredRules.has('EO_MISSING_ACCUSATIVE_PRONOUN')) {
           const fix = matchCase(next.text, NOM_PRONOUN_TO_ACC[next.lower]);
+          diagnostics.push({
+            ruleId: 'EO_MISSING_ACCUSATIVE_PRONOUN',
+            category: 'grammar',
+            offset: baseOffset + next.offset,
+            length: next.length,
+            title: 'Mankas akuzativo (-n)',
+            message: `La rekta objekto post «${cur.text}» bezonas akuzativon: «${fix}».`,
+            replacements: [fix],
+            matchedText: next.text,
+            source: 'local',
+          });
+        } else if (
+          nomCorrToAcc[next.lower] &&
+          !(next2 && isSimpleGap(segmentText, next, next2) && isNoun(next2.lower)) &&
+          !params.ignoredRules.has('EO_MISSING_ACCUSATIVE_PRONOUN')
+        ) {
+          const fix = matchCase(next.text, nomCorrToAcc[next.lower]);
           diagnostics.push({
             ruleId: 'EO_MISSING_ACCUSATIVE_PRONOUN',
             category: 'grammar',
@@ -813,11 +834,11 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
             const fix = matchCase(tk.text, negMap[tk.lower]);
             diagnostics.push({
               ruleId: 'EO_DOUBLE_NEGATIVE',
-              category: 'grammar',
+              category: 'style',
               offset: baseOffset + tk.offset,
               length: tk.length,
-              title: 'Duobla neo',
-              message: `En Esperanto oni ne uzas duoblan neon; post «ne» uzu «${fix}» anstataŭ «${tk.text}».`,
+              title: 'Duobla neo (kunteksta)',
+              message: `En Esperanto «ne ... ${tk.text}» laŭvorte nuligas la neon; se vi celis simplan neon, uzu «${fix}» aŭ forigu «ne».`,
               replacements: [fix],
               matchedText: tk.text,
               source: 'local',
@@ -875,17 +896,20 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         });
       }
 
-      // 2l. Redundant resumptive pronoun in relative clause ("kiujn vi serĉas ilin" -> remove "ilin")
+      // 2l. Redundant resumptive pronoun in relative clause ("kiujn vi serĉas ilin", "kiun mi legis ĝi")
       if (
         (cur.lower === 'kiun' || cur.lower === 'kiujn' || cur.lower === 'kion') &&
         !params.ignoredRules.has('EO_REDUNDANT_PRONOUN')
       ) {
-        const expectedResumptive = cur.lower === 'kiujn' ? new Set(['ilin']) : new Set(['lin', 'ŝin', 'ĝin']);
+        const expectedResumptive =
+          cur.lower === 'kiujn'
+            ? new Set(['ilin', 'ili'])
+            : new Set(['lin', 'ŝin', 'ĝin', 'li', 'ŝi', 'ĝi']);
         for (let k = i + 2; k < Math.min(tokens.length, i + 6); k++) {
           const tk = tokens[k];
           const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
           if (/[.!?,;:]/.test(gapText)) break;
-          if (expectedResumptive.has(tk.lower)) {
+          if (expectedResumptive.has(tk.lower) && /(?:as|is|os|us|i)$/.test(tokens[k - 1].lower)) {
             const prevTk = tokens[k - 1];
             const spanOffset = prevTk.offset;
             const spanLen = tk.offset + tk.length - prevTk.offset;
@@ -931,7 +955,7 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         }
       }
 
-      // 2n. Transitive "ĉeesti" takes accusative, not "al" ("ĉeestis al" -> "ĉeestis")
+      // 2n. Transitive "ĉeesti" takes accusative, not "al" ("ĉeestis al kunveno" -> "ĉeestis kunvenon")
       if (
         /^ĉeest(?:as|is|os|us|i|u)$/.test(cur.lower) &&
         next &&
@@ -939,19 +963,67 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         isSimpleGap(segmentText, cur, next) &&
         !params.ignoredRules.has('EO_CXEESTI_AL')
       ) {
-        const spanOffset = cur.offset;
-        const spanLen = next.offset + next.length - cur.offset;
-        diagnostics.push({
-          ruleId: 'EO_CXEESTI_AL',
-          category: 'grammar',
-          offset: baseOffset + spanOffset,
-          length: spanLen,
-          title: '«ĉeesti» sen «al»',
-          message: `«${cur.text}» estas transitiva verbo kaj ne bezonas «al» (uzu akuzativon sur la objekto).`,
-          replacements: [cur.text],
-          matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
-          source: 'local',
-        });
+        if (next2 && isSimpleGap(segmentText, next, next2) && isNoun(next2.lower) && !next2.lower.endsWith('n')) {
+          const spanOffset = cur.offset;
+          const spanLen = next2.offset + next2.length - cur.offset;
+          const fix = `${cur.text} ${next2.text}n`;
+          diagnostics.push({
+            ruleId: 'EO_CXEESTI_AL',
+            category: 'grammar',
+            offset: baseOffset + spanOffset,
+            length: spanLen,
+            title: '«ĉeesti» sen «al»',
+            message: `«${cur.text}» estas transitiva verbo kaj uzas akuzativon sen «al»: «${fix}».`,
+            replacements: [fix],
+            matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+            source: 'local',
+          });
+        } else {
+          const spanOffset = cur.offset;
+          const spanLen = next.offset + next.length - cur.offset;
+          diagnostics.push({
+            ruleId: 'EO_CXEESTI_AL',
+            category: 'grammar',
+            offset: baseOffset + spanOffset,
+            length: spanLen,
+            title: '«ĉeesti» sen «al»',
+            message: `«${cur.text}» estas transitiva verbo kaj ne bezonas «al» (uzu akuzativon sur la objekto).`,
+            replacements: [cur.text],
+            matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+            source: 'local',
+          });
+        }
+      }
+
+      // 2n-bis. "demandi al li" -> "demandi lin" (when not asking a question to someone with an explicit clause object)
+      if (
+        /^demand(?:as|is|os|us|i|u)$/.test(cur.lower) &&
+        next &&
+        next.lower === 'al' &&
+        next2 &&
+        isSimpleGap(segmentText, cur, next) &&
+        isSimpleGap(segmentText, next, next2) &&
+        NOM_PRONOUN_TO_ACC[next2.lower] &&
+        !params.ignoredRules.has('EO_DEMANDI_AL')
+      ) {
+        const afterPron = tokens[i + 3];
+        const hasClauseObj = afterPron && (afterPron.lower === 'ĉu' || afterPron.lower === 'kiam' || afterPron.lower === 'kie' || afterPron.lower === 'kio' || afterPron.lower === 'kion' || afterPron.lower === 'kial');
+        if (!hasClauseObj) {
+          const spanOffset = cur.offset;
+          const spanLen = next2.offset + next2.length - cur.offset;
+          const fix = `${cur.text} ${matchCase(next2.text, NOM_PRONOUN_TO_ACC[next2.lower])}`;
+          diagnostics.push({
+            ruleId: 'EO_DEMANDI_AL',
+            category: 'style',
+            offset: baseOffset + spanOffset,
+            length: spanLen,
+            title: '«demandi» kun akuzativo',
+            message: `Oni kutime uzas «demandi» rekte kun akuzativo: «${fix}».`,
+            replacements: [fix],
+            matchedText: segmentText.slice(spanOffset, spanOffset + spanLen),
+            source: 'local',
+          });
+        }
       }
 
       // 2o. "paroli Esperanto" -> "paroli Esperanton"
@@ -976,7 +1048,7 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
         });
       }
 
-      // 2p. Volitive -u after wish/preference/care verbs + "ke" ("preferus ke vi venos" -> "venu", "zorgi ke ... estas" -> "estu")
+      // 2p. Volitive -u after wish/preference/care verbs + "ke" ("preferus ke vi venos" -> "venu", "volas ke vi veni" -> "venu")
       if (
         /^(?:prefer|dezir|vol|pet|postul|ordon|zorg)(?:as|is|os|us|i|u)$/.test(cur.lower) &&
         next &&
@@ -986,7 +1058,8 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
       ) {
         for (let k = i + 2; k < Math.min(tokens.length, i + 7); k++) {
           const tk = tokens[k];
-          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          const prevTk = tokens[k - 1];
+          const gapText = segmentText.slice(prevTk.offset + prevTk.length, tk.offset);
           if (/[.!?,;:]/.test(gapText)) break;
           if (tk.lower.length >= 4 && /(?:as|os)$/.test(tk.lower)) {
             const fix = tk.text.slice(0, -2) + 'u';
@@ -1003,6 +1076,139 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
             });
             break;
           }
+          if (
+            tk.lower.length >= 4 &&
+            tk.lower.endsWith('i') &&
+            !NOM_PRONOUNS_SET.has(tk.lower) &&
+            !MODAL_VERBS.has(prevTk.lower) &&
+            (NOM_PRONOUNS_SET.has(prevTk.lower) || isNoun(prevTk.lower))
+          ) {
+            const fix = tk.text.slice(0, -1) + 'u';
+            diagnostics.push({
+              ruleId: 'EO_VOLITIVE_KE',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Volitivo (-u) anstataŭ infinitivo',
+              message: `Post «${cur.text} ke ${prevTk.text}» uzu volitivon (-u): «${fix}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2r. Plural predicate adjective agreement ("La libroj estas interesa" -> "interesaj")
+      if (
+        ((isNoun(cur.lower) && cur.lower.endsWith('oj')) ||
+          cur.lower === 'ni' ||
+          cur.lower === 'ili' ||
+          cur.lower === 'tiuj' ||
+          cur.lower === 'ĉiuj') &&
+        next &&
+        COPULA_VERBS.has(next.lower) &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_PREDICATE_AGREEMENT')
+      ) {
+        let adjIdx = i + 2;
+        if (adjIdx < tokens.length && /^(?:tre|pli|plej|tro|sufiĉe|ne|tute|ankoraŭ|jam)$/.test(tokens[adjIdx].lower)) {
+          adjIdx++;
+        }
+        const adj = tokens[adjIdx];
+        const afterAdj = tokens[adjIdx + 1];
+        if (
+          adj &&
+          isSimpleGap(segmentText, tokens[adjIdx - 1], adj) &&
+          isAdjective(adj.lower) &&
+          adj.lower.endsWith('a') &&
+          !(afterAdj && isSimpleGap(segmentText, adj, afterAdj) && isNoun(afterAdj.lower))
+        ) {
+          const fix = adj.text + 'j';
+          diagnostics.push({
+            ruleId: 'EO_PREDICATE_AGREEMENT',
+            category: 'grammar',
+            offset: baseOffset + adj.offset,
+            length: adj.length,
+            title: 'Plurala predikativa adjektivo (-aj)',
+            message: `Post plurala subjekto «${cur.text}» la adjektivo bezonas pluralon: «${fix}».`,
+            replacements: [fix],
+            matchedText: adj.text,
+            source: 'local',
+          });
+        }
+      }
+
+      // 2s. Conditional consistency ("Se mi havus tempon, mi iros" -> "irus")
+      if (
+        cur.lower === 'se' &&
+        !params.ignoredRules.has('EO_CONDITIONAL_CONSISTENCY')
+      ) {
+        let sawUs = false;
+        let sawComma = false;
+        for (let k = i + 1; k < Math.min(tokens.length, i + 14); k++) {
+          const tk = tokens[k];
+          const gapText = segmentText.slice(tokens[k - 1].offset + tokens[k - 1].length, tk.offset);
+          if (/[.!?]/.test(gapText)) break;
+          if (/,/.test(gapText)) sawComma = true;
+          if (!sawComma && tk.lower.length >= 4 && tk.lower.endsWith('us')) {
+            sawUs = true;
+          } else if (sawUs && sawComma && tk.lower.length >= 4 && tk.lower.endsWith('os')) {
+            const fix = tk.text.slice(0, -2) + 'us';
+            diagnostics.push({
+              ruleId: 'EO_CONDITIONAL_CONSISTENCY',
+              category: 'grammar',
+              offset: baseOffset + tk.offset,
+              length: tk.length,
+              title: 'Kondicionalo (-us)',
+              message: `Post kondicionala «Se ... -us» la ĉefverbo ankaŭ uzu kondicionalon: «${fix}».`,
+              replacements: [fix],
+              matchedText: tk.text,
+              source: 'local',
+            });
+            break;
+          }
+        }
+      }
+
+      // 2t. Personal subject + copula + adverb instead of adjective ("Mi estas pli bone ol li" -> "bona")
+      if (
+        NOM_PRONOUNS_SET.has(cur.lower) &&
+        cur.lower !== 'ĝi' &&
+        cur.lower !== 'oni' &&
+        next &&
+        COPULA_VERBS.has(next.lower) &&
+        isSimpleGap(segmentText, cur, next) &&
+        !params.ignoredRules.has('EO_COPULA_ADVERB')
+      ) {
+        let advIdx = i + 2;
+        if (advIdx < tokens.length && /^(?:pli|plej|tre|tro|sufiĉe)$/.test(tokens[advIdx].lower)) {
+          advIdx++;
+        }
+        const adv = tokens[advIdx];
+        const PRED_ADV_TYPOS = new Set([
+          'bone', 'malbone', 'bele', 'feliĉe', 'malfeliĉe', 'rapide', 'malrapide',
+          'sane', 'malsane', 'lace', 'forte', 'saĝe', 'inteligente', 'ĝuste',
+        ]);
+        if (
+          adv &&
+          isSimpleGap(segmentText, tokens[advIdx - 1], adv) &&
+          PRED_ADV_TYPOS.has(adv.lower)
+        ) {
+          const plural = cur.lower === 'ni' || cur.lower === 'ili';
+          const fix = adv.text.slice(0, -1) + (plural ? 'aj' : 'a');
+          diagnostics.push({
+            ruleId: 'EO_COPULA_ADVERB',
+            category: 'grammar',
+            offset: baseOffset + adv.offset,
+            length: adv.length,
+            title: 'Adjektivo (-a) anstataŭ adverbo (-e)',
+            message: `Post persona subjekto «${cur.text} ${next.text}» oni uzas adjektivon: «${fix}».`,
+            replacements: [fix],
+            matchedText: adv.text,
+            source: 'local',
+          });
         }
       }
 

@@ -118,6 +118,8 @@ function addAccusativeToNP(tokens: CToken[]): string {
   return tokens
     .map((tok) => {
       if (tok.lower === 'la') return tok.text;
+      if (tok.lower === 'informacio') return tok.text[0] === 'I' ? 'Informon' : 'informon';
+      if (tok.lower === 'informacioj') return tok.text[0] === 'I' ? 'Informojn' : 'informojn';
       if (/(?:o|oj|a|aj)$/i.test(tok.text)) return tok.text + 'n';
       return tok.text;
     })

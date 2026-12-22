@@ -178,3 +178,54 @@ test('adaptive user typo learner boosts personal typing habits', () => {
   const sug = suggestCorrections('tehnologio', undefined, 4, { typoProfile: profile });
   assert.equal(sug[0], 'teknologio');
 });
+
+test('Section 6 & 7 Esperanto grammar checklist: catches real errors and avoids false positives on valid sentences', async () => {
+  const mustFlag = [
+    ['Mi vidis la hundo.', 'hundon'],
+    ['La libroj estas interesa.', 'interesaj'],
+    ['Mi donis la libro.', 'libron'],
+    ['Mi demandis al li.', 'demandis lin'],
+    ['Mi volas ke vi veni.', 'venu'],
+    ['Se mi havus tempon, mi iros.', 'irus'],
+    ['La libro kiun mi legis ĝi.', 'legis'],
+    ['Belaj domo staras tie.', 'Bela domo'],
+    ['Mi bezonas informacioj.', 'informojn'],
+    ['Mi ĉeestis al kunveno.', 'ĉeestis kunvenon'],
+    ['Li estas sensiva homo.', 'prudenta'],
+    ['Mi vidis neniu.', 'neniun'],
+    ['Mi estas pli bone ol li.', 'bona'],
+  ];
+
+  for (const [sent, expectedFix] of mustFlag) {
+    const res = await checkText(sent, { mode: 'on', xSystem: true, includeStyle: true, languageToolUrl: null });
+    assert.ok(res.diagnostics.length > 0, `Expected error in "${sent}"`);
+    assert.ok(
+      res.diagnostics.some((d) => d.replacements.includes(expectedFix)),
+      `Expected "${expectedFix}" for "${sent}", got ${JSON.stringify(res.diagnostics.map((d) => ({ r: d.ruleId, m: d.matchedText, s: d.replacements })))}`,
+    );
+  }
+
+  const mustBeClean = [
+    'Mi estas laca kaj ŝi estas laca.',
+    'Mi ankaŭ ne vidis lin.',
+    'Mi vidis neniun.',
+    'Mi ŝatas tion.',
+    'Mi ŝatas tiun.',
+    'Mi estas pli bona ol li.',
+    'Estas bone ke vi venis.',
+    'Mi laboras ekde kvin jaroj.',
+    'Mi laboras dum kvin jaroj.',
+    'Mi parolas kun li pri tio.',
+    'La leginta knabo kaj la skribata letero atendas la venontajn tagojn.',
+    'Ĉiu homo scias tion. Ĉiuj venis. Mi komprenas ĉion. Mi konas ĉiun.',
+  ];
+
+  for (const sent of mustBeClean) {
+    const res = await checkText(sent, { mode: 'on', xSystem: true, includeStyle: true, languageToolUrl: null });
+    assert.equal(
+      res.diagnostics.length,
+      0,
+      `False positive on valid Esperanto "${sent}": ${JSON.stringify(res.diagnostics.map((d) => ({ r: d.ruleId, m: d.matchedText, s: d.replacements })))}`,
+    );
+  }
+});
