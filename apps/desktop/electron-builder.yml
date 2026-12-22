@@ -1,0 +1,39 @@
+appId: com.pigrakato.korektilo
+productName: Korektilo
+copyright: Copyright © 2026 Pigra Kato
+electronVersion: "35.7.5"
+npmRebuild: false
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: resources/lt
+    to: lt
+    filter:
+      - "**/*"
+  - from: resources/jre
+    to: jre
+    filter:
+      - "**/*"
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+win:
+  signAndEditExecutable: false
+  target:
+    - nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+linux:
+  category: Utility
+  target:
+    - AppImage
+    - deb

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="eo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Korektilo — Esperanta Ortografia kaj Gramatika Kontrolilo</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #1c2420;
+      --muted: #7a8680;
+      --green: #298742;
+      --green-hover: #217036;
+      --red: #e53935;
+      --amber: #d97706;
+      --teal: #0d9488;
+      --border: rgba(18, 38, 26, 0.08);
+      --shadow-sm: 0 4px 16px rgba(12, 32, 20, 0.06);
+      --shadow-md: 0 12px 36px rgba(12, 32, 20, 0.07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px 10px;
+      flex-wrap: wrap;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 15px 7px 9px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 13px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .pill:hover {
+      border-color: rgba(41, 135, 66, 0.35);
+    }
+    .pill.active {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9aa6a0;
+    }
+    .pill.lt-ok {
+      color: var(--green);
+      border-color: rgba(41, 135, 66, 0.25);
+      cursor: default;
+    }
+    .pill.lt-ok .status-dot {
+      background: var(--green);
+    }
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+      gap: 16px;
+      padding: 10px 22px 22px;
+      min-height: 0;
+    }
+    @media (max-width: 780px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .editor-area {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text);
+      background: transparent;
+      min-height: 280px;
+    }
+    .editor-area::placeholder {
+      color: var(--muted);
+    }
+    .editor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover {
+      background: #e9efec;
+    }
+    .btn-primary {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+    .btn-primary:hover {
+      background: var(--green-hover);
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .panel-count {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .diag-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty-state {
+      margin: auto 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+      padding: 24px 12px;
+    }
+    .diag-item {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: #fcfdfd;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .diag-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .diag-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.spelling { background: var(--red); }
+    .dot.grammar { background: var(--amber); }
+    .dot.style { background: var(--teal); }
+    .diag-match {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .diag-msg {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .diag-detail {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      appearance: none;
+      border: 1px solid rgba(41, 135, 66, 0.28);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .chip:hover {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+    .diag-actions {
+      display: flex;
+      gap: 10px;
+      font-size: 11.5px;
+    }
+    .link-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      padding: 0;
+      cursor: pointer;
+    }
+    .link-btn:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-pill">
+      <span class="brand-icon" aria-hidden="true">K</span>
+      <span>Korektilo</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-mode" type="button" class="pill active">Aŭtomata</button>
+      <button id="btn-x" type="button" class="pill active">X-sistemo</button>
+      <button id="btn-style" type="button" class="pill active">Falsaj amikoj</button>
+      <div id="status-pill" class="pill" title="Loka LanguageTool-servilo ĉe http://localhost:8010">
+        <span class="status-dot"></span>
+        <span id="status-label">Loka motoro</span>
+      </div>
+      <button id="btn-donate" type="button" class="pill">Subteni</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="card">
+      <textarea
+        id="editor"
+        class="editor-area"
+        placeholder="Tajpu aŭ algluu Esperantan tekston ĉi tie…&#10;&#10;Ekzemple: Saluton! Mi povas faras tion kun amikon, kaj mi amas vi."
+        spellcheck="false"
+      ></textarea>
+      <div class="editor-foot">
+        <span id="stats">0 vortoj • Mallongigo: Ctrl+Shift+E</span>
+        <div class="btn-row">
+          <button id="btn-clear" type="button" class="btn">Forigi</button>
+          <button id="btn-copy" type="button" class="btn btn-primary">Kopii</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="panel-head">
+        <span class="panel-title">Sugestoj</span>
+        <span id="diag-count" class="panel-count">Preta</span>
+      </div>
+      <div id="diag-list" class="diag-list">
+        <div class="empty-state">
+          Komencu tajpi en Esperanto.<br />
+          Anglaj aŭ alilingvaj frazoj estas aŭtomate preterpasataj.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="eo">
+<head>
+  <meta charset="UTF-8" />
+  <title>Korektilo — Rapida Kontrolo</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #1c2420;
+      --muted: #7a8680;
+      --green: #298742;
+      --green-hover: #217036;
+      --red: #e53935;
+      --amber: #d97706;
+      --teal: #0d9488;
+      --border: rgba(18, 38, 26, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      -webkit-app-region: drag;
+    }
+    .title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .dot-brand {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .close-btn {
+      -webkit-app-region: no-drag;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+    .close-btn:hover { background: rgba(18, 38, 26, 0.06); color: var(--text); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 78px;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background: transparent;
+    }
+    .list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg { margin: 0; font-size: 12.5px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid rgba(41, 135, 66, 0.28);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--green); color: #fff; border-color: var(--green); }
+    .foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .btn-primary:hover { background: var(--green-hover); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="title"><span class="dot-brand">K</span> Rapida kontrolo</span>
+    <button id="btn-close" class="close-btn" type="button" aria-label="Fermi">×</button>
+  </div>
+  <div class="card">
+    <textarea id="quick-input" placeholder="Kopiu tekston en ajna programo kaj premu Ctrl+Shift+E…" spellcheck="false"></textarea>
+  </div>
+  <div id="quick-list" class="list"></div>
+  <div class="foot">
+    <button id="btn-fix-copy" class="btn btn-primary" type="button">Korekti ĉion kaj kopii</button>
+  </div>
+  <script type="module" src="quick.js"></script>
+</body>
+</html>

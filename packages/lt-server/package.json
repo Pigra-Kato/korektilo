@@ -1,0 +1,9 @@
+{
+  "name": "@korektilo/lt-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-bundle": "node scripts/prepare-bundle.mjs"
+  }
+}

@@ -1,0 +1,104 @@
+name: Release Korektilo
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extensions:
+    name: Build Chrome & Firefox Extensions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run eo-core tests
+        run: npm test
+
+      - name: Build Chrome & Firefox MV3 extensions
+        run: npm run build:extension
+
+      - name: Package extension zips
+        run: |
+          cd apps/extension/dist/chrome && zip -r ../../../korektilo-chrome-mv3.zip .
+          cd ../firefox && zip -r ../../../korektilo-firefox-mv3.zip .
+
+      - name: Upload extension artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: korektilo-extensions
+          path: |
+            apps/extension/korektilo-chrome-mv3.zip
+            apps/extension/korektilo-firefox-mv3.zip
+
+  desktop:
+    name: Build Desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build eo-core
+        run: npm run build:core
+
+      - name: Bundle LanguageTool (eo) & minimal jlink JRE
+        run: npm run prepare-bundle --workspace=packages/lt-server
+
+      - name: Package self-contained desktop installer
+        run: npm run dist --workspace=apps/desktop
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: korektilo-desktop-${{ matrix.os }}
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [extensions, desktop]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/**/*

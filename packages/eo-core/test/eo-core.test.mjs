@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  checkText,
+  detectEsperanto,
+  isValidEsperantoWord,
+  suggestCorrections,
+  xSystemToUnicode,
+  mapSpanToOriginal,
+} from '../dist/index.js';
+
+test('language detector silently skips pure English text', async () => {
+  const text = 'Hey everyone, just checking in to see if the meeting is still on for tomorrow afternoon.';
+  const res = await checkText(text, { mode: 'auto', languageToolUrl: null });
+  assert.equal(res.skipped, true);
+  assert.equal(res.diagnostics.length, 0);
+});
+
+test('language detector detects Esperanto and preserves short Esperanto sentences in paragraph context', () => {
+  const text = 'Saluton! Mi lernas Esperanton ĉiutage kaj mi tre ŝatas ĝin. Jes, bone!';
+  const det = detectEsperanto(text);
+  assert.equal(det.isEsperanto, true);
+  assert.ok(det.segments.every((s) => s.isEsperanto), 'All Esperanto sentences should be marked Esperanto');
+});
+
+test('language detector handles mixed English + Esperanto paragraphs without flagging English', async () => {
+  const text = [
+    'This is an English paragraph explaining how the project works for new contributors.',
+    'Mi iras kun amikon al la domo kaj mi povas faras tion.',
+  ].join('\n');
+
+  const res = await checkText(text, { mode: 'auto', languageToolUrl: null });
+  assert.equal(res.skipped, false);
+  const secondParaStart = text.indexOf('Mi iras');
+  assert.ok(res.diagnostics.length >= 2, 'Should catch Esperanto grammar errors');
+  for (const d of res.diagnostics) {
+    assert.ok(d.offset >= secondParaStart, `Unexpected diagnostic in English paragraph: ${d.matchedText}`);
+  }
+});
+
+test('x-system conversion maps offsets accurately back to original text', async () => {
+  const text = 'Cxu vi povas faras tion kun amikon?';
+  const conv = xSystemToUnicode(text);
+  assert.equal(conv.unicode, 'Ĉu vi povas faras tion kun amikon?');
+  assert.equal(conv.hadXSystem, true);
+
+  const farasUniIdx = conv.unicode.indexOf('faras');
+  const mapped = mapSpanToOriginal(farasUniIdx, 5, conv.toOriginalOffset);
+  assert.equal(text.slice(mapped.offset, mapped.offset + mapped.length), 'faras');
+
+  const res = await checkText(text, { mode: 'auto', xSystem: true, languageToolUrl: null });
+  const modal = res.diagnostics.find((d) => d.ruleId === 'EO_MODAL_INFINITIVE');
+  assert.ok(modal, 'Should detect modal + finite verb in x-system');
+  assert.equal(text.slice(modal.offset, modal.offset + modal.length), 'faras');
+  assert.equal(modal.replacements[0], 'fari');
+});
+
+test('morphological spellchecker accepts affixed and compound Esperanto words', () => {
+  const validWords = [
+    'Esperanto', 'malbonŝance', 'releginda', 'lingvokorektilo',
+    'kompreneble', 'samideanoj', 'lernolibro', 'skribtablo', 'amikeco',
+  ];
+  for (const w of validWords) {
+    assert.equal(isValidEsperantoWord(w, undefined, true), true, `Expected "${w}" to be valid`);
+  }
+  assert.equal(isValidEsperantoWord('esperantxo', undefined, true), false);
+});
+
+test('spelling suggestions prioritize missing Esperanto diacritics', () => {
+  const sug = suggestCorrections('sajnas');
+  assert.ok(sug.includes('ŝajnas'), `Expected "ŝajnas" in ${JSON.stringify(sug)}`);
+});
+
+test('grammar rules catch accusative, agreement, copula, and modal errors', async () => {
+  const text = 'Mi estas instruiston. Ni vidas la granda domoj. Li amas vi.';
+  const res = await checkText(text, { mode: 'on', languageToolUrl: null });
+  const ids = new Set(res.diagnostics.map((d) => d.ruleId));
+  assert.ok(ids.has('EO_ESTI_ACCUSATIVE'), 'Should catch accusative after estas');
+  assert.ok(ids.has('EO_AGREEMENT'), 'Should catch adjective-noun agreement');
+  assert.ok(ids.has('EO_MISSING_ACCUSATIVE_PRONOUN'), 'Should catch missing -n on pronoun');
+});
