@@ -234,11 +234,12 @@ export function suggestCorrections(
   word: string,
   userDictionary?: Set<string>,
   maxResults = 4,
+  preferredEnding?: string,
 ): string[] {
   const lower = word.toLowerCase();
   const found = new Set<string>();
   const addIfValid = (cand: string) => {
-    if (found.size >= maxResults * 2) return;
+    if (found.size >= maxResults * 4) return;
     if (cand !== lower && cand.length >= 2 && isValidEsperantoWord(cand, userDictionary, true)) {
       found.add(cand);
     }
@@ -269,8 +270,8 @@ export function suggestCorrections(
     }
   }
 
-  // 1b. Missing final Esperanto grammatical ending (e.g. "korektil" -> "korektilo", "korektilon")
-  for (const end of ['o', 'on', 'oj', 'a', 'e', 'i', 'as', 'is', 'os']) {
+  // 1b. Missing final Esperanto grammatical ending (e.g. "korektil" -> "korektilo", "kelk" -> "kelkajn")
+  for (const end of ['o', 'on', 'oj', 'ojn', 'a', 'an', 'aj', 'ajn', 'e', 'i', 'as', 'is', 'os']) {
     addIfValid(lower + end);
   }
 
@@ -302,7 +303,16 @@ export function suggestCorrections(
     }
   }
 
-  return Array.from(found)
+  const list = Array.from(found);
+  if (preferredEnding) {
+    list.sort((a, b) => {
+      const aMatch = a.endsWith(preferredEnding) ? 0 : 1;
+      const bMatch = b.endsWith(preferredEnding) ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }
+
+  return list
     .slice(0, maxResults)
     .map((s) => preserveCase(word, s));
 }

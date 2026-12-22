@@ -285,9 +285,11 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
   const tokens = tokenize(segmentText);
   const rules = params.rules;
 
-  // 1. AU/EU missing breve + Spelling check
+  // 1. AU/EU missing breve + Spelling check (with contextual ending preference)
   if (!params.skipSpelling && !params.ignoredRules.has('EO_SPELL')) {
-    for (const tok of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const next = tokens[i + 1];
       const auFix = AU_EU_FIXES[tok.lower];
       if (auFix) {
         const rep = matchCase(tok.text, auFix);
@@ -306,7 +308,15 @@ export function runLocalRules(segmentText: string, baseOffset: number, params: L
       }
 
       if (!isValidEsperantoWord(tok.text, params.userDictionary, tok.isSentenceStart)) {
-        const suggestions = suggestCorrections(tok.text, params.userDictionary, 4);
+        // Infer preferred adjective ending from following noun (e.g. "kelk demandojn" -> prefer -ajn)
+        let preferredEnding: string | undefined;
+        if (next && isSimpleGap(segmentText, tok, next) && isNoun(next.lower)) {
+          if (next.lower.endsWith('ojn')) preferredEnding = 'ajn';
+          else if (next.lower.endsWith('oj')) preferredEnding = 'aj';
+          else if (next.lower.endsWith('on')) preferredEnding = 'an';
+          else if (next.lower.endsWith('o')) preferredEnding = 'a';
+        }
+        const suggestions = suggestCorrections(tok.text, params.userDictionary, 4, preferredEnding);
         if (rules.ignoreUnknownWithoutSuggestions && suggestions.length === 0) {
           continue;
         }

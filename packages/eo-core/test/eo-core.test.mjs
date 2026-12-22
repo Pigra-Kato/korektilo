@@ -139,5 +139,5 @@ test('accepts modern ReVo words like apo and catches infinitive transitive accus
   const kelk = await checkText('Mi havas kelk demandojn.', { mode: 'auto', languageToolUrl: null });
   assert.equal(kelk.diagnostics.length, 1, `Expected kelk to be flagged, got ${JSON.stringify(kelk.diagnostics)}`);
   assert.equal(kelk.diagnostics[0].matchedText, 'kelk');
-  assert.ok(kelk.diagnostics[0].replacements.some((r) => r.startsWith('kelk')));
+  assert.equal(kelk.diagnostics[0].replacements[0], 'kelkajn');
 });
